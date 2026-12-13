@@ -1,22 +1,18 @@
----
-outline: deep
----
-
 # Vben ApiComponent Api组件包装器
 
 框架提供的API“包装器”，它一般不独立使用，主要用于包装其它组件，为目标组件提供自动获取远程数据的能力，但仍然保持了目标组件的原始用法。
 
-::: info 写在前面
+**写在前面**
 
 我们在各个应用的组件适配器中，使用ApiComponent包装了Select、TreeSelect组件，使得这些组件可以自动获取远程数据并生成选项。其它类似的组件（比如Cascader）如有需要也可以参考示例代码自行进行包装。
 
-:::
-
 ## 基础用法
+
+[级联选择器示例](../../demos/vben-api-component/cascader/index.vue)
 
 通过 `component` 传入其它组件的定义，并配置相关的其它属性（主要是一些名称映射）。包装组件将通过 `api` 获取数据（`beforeFetch`、`afterFetch` 将分别在 `api` 运行前、运行后被调用），使用 `resultField` 从中提取数组，使用 `valueField`、`labelField` 等来从数据中提取 value 和 label（如果提供了 `childrenField`，会将其作为树形结构递归处理每一级数据），之后将处理好的数据通过 `optionsPropName` 指定的属性传递给目标组件。
 
-::: details 包装级联选择器,点击下拉时开始加载远程数据
+**包装级联选择器,点击下拉时开始加载远程数据**
 
 ```vue
 <script lang="ts" setup>
@@ -120,8 +116,6 @@ function fetchApi(): Promise<Record<string, any>> {
   />
 </template>
 ```
-
-:::
 
 ## 并发和缓存
 

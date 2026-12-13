@@ -1,8 +1,6 @@
----
-outline: deep
----
-
 # 权限
+
+本项目默认使用 `frontend`。登录后，[路由守卫](../../../../apps/web-antdv-next/src/router/guard.ts) 将 `userInfo.roles` 交给 [generateAccess](../../../../apps/web-antdv-next/src/router/access.ts) 生成路由和菜单。角色匹配 `meta.authority`，权限码用于按钮等细粒度控制。后端接口仍需独立校验权限。参见[路由和菜单](../essentials/route.md)。
 
 框架内置了三种权限控制方式：
 
@@ -38,7 +36,7 @@ export const overridesPreferences = defineOverridesPreferences({
 
 **如果不配置，默认可见**
 
-```ts {3}
+```ts
  {
     meta: {
       authority: ['super'],
@@ -97,7 +95,7 @@ export const overridesPreferences = defineOverridesPreferences({
 
 可查看应用下的 `src/router/access.ts`,找到下面代码，
 
-```ts {5}
+```ts
 async function generateAccess(options: GenerateMenuAndRoutesOptions) {
   return await generateAccessible(preferences.app.accessMode, {
     fetchMenuListAsync: async () => {
@@ -110,7 +108,7 @@ async function generateAccess(options: GenerateMenuAndRoutesOptions) {
 
 - 接口返回菜单数据，可看注释说明
 
-::: details 接口返回菜单数据示例
+**接口返回菜单数据示例**
 
 ```ts
 const dashboardMenus = [
@@ -155,8 +153,6 @@ const dashboardMenus = [
   },
 ];
 ```
-
-:::
 
 到这里，就已经配置完成，你需要确保登录后，接口返回的菜单格式正确，否则无法访问。
 

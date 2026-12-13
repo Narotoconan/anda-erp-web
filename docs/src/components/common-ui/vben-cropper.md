@@ -1,30 +1,24 @@
----
-outline: deep
----
-
 # Vben Cropper 图片裁剪
 
 `VCropper` 是一个纯原生实现的图片裁剪组件，支持自由比例和固定比例裁剪，可通过方法调用获取裁剪后的图片。
 
 > 如果文档内没有参数说明，可以尝试在在线示例内寻找
 
-::: info 写在前面
+**写在前面**
 
 如果你觉得现有组件的封装不够理想，或者不完全符合你的需求，可以直接使用原生组件，亦或亲手封装一个适合的组件。框架提供的组件并非束缚，使用与否，完全取决于你的需求与自由。
-
-:::
 
 ## 基础用法
 
 最基本的图片裁剪，支持自由比例调整。
 
-<DemoPreview dir="demos/vben-cropper/basic" />
+[查看示例源码](../../demos/vben-cropper/basic/index.vue)
 
 ## 固定比例裁剪
 
 通过 `aspectRatio` 属性设置裁剪比例，格式为 `"宽:高"`，如 `"1:1"`、`"16:9"`、`"3:4"` 等。
 
-<DemoPreview dir="demos/vben-cropper/aspect-ratio" />
+[查看示例源码](../../demos/vben-cropper/aspect-ratio/index.vue)
 
 ## API
 

@@ -43,8 +43,7 @@ function wrapInLayer(layerName: string, code: string): string {
 
 /**
  * 与应用无关的第三方样式包层规则：统一在 loadApplicationPlugins 注册
- * （internal/vite-config/src/plugins/index.ts），docs 的 vitepress 配置
- * （docs/.vitepress/config/shared.mts）复用同一份。
+ * （internal/vite-config/src/plugins/index.ts）。
  * - vxe：vxe-table / vxe-pc-ui。组件样式经 VxeResolver 懒加载为包内 es
  *   目录下的 style.css（由 pre 实例包层），主题变量经 styles/cssvar.scss
  *   引入（由 scss 实例包层）。

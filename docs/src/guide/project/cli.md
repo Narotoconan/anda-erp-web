@@ -1,10 +1,6 @@
----
-outline: deep
----
-
 # CLI
 
-项目中，提供了一些命令行工具，用于一些常用的操作，代码位于 `scrips` 内。
+项目中，提供了一些命令行工具，用于一些常用的操作，代码位于 `scripts` 内。
 
 ## vsh
 
@@ -41,13 +37,6 @@ pnpm vsh check-circular
 ```bash
 pnpm vsh check-dep
 ```
-
-#### 选项
-
-| 选项             | 说明                                    |
-| ---------------- | --------------------------------------- |
-| `-r,--recursive` | 递归删除整个项目,默认`true`             |
-| `--del-lock`     | 是否删除`pnpm-lock.yaml`文件,默认`true` |
 
 ### vsh lint
 
@@ -97,17 +86,3 @@ pnpm vsh code-workspace
 | --------------- | -------------------------------------- |
 | `--auto-commit` | `git commit`时候，自动提交,默认`false` |
 | `--spaces`      | 缩进格式,默认 `2`个缩进                |
-
-## turbo-run
-
-用于快速执行大仓中脚本，并提供选项式交互选择。
-
-### 用法
-
-```bash
-pnpm turbo-run [command]
-```
-
-### turbo-run dev
-
-快速执行`dev`命令，并提供选项式交互选择。

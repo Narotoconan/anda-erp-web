@@ -1,45 +1,8 @@
 # 外部模块
 
-除了项目默认引入的外部模块，有时我们还需要引入其他外部模块。我们以 [antdv-next](https://antdv.com/components/overview) 为例：
+应用已依赖 `antdv-next`，可直接按需导入。给应用添加其他依赖时，在仓库根目录运行 `pnpm --filter @vben/web-antdv-next add <包名>`。共享包用自身包名替换过滤条件，详见[依赖管理](../other/faq.md)。
 
-## 安装依赖
-
-::: tip 安装依赖到指定包
-
-- 由于项目采用了 [pnpm](https://pnpm.io/) 作为包管理工具，所以我们需要使用 `pnpm` 命令来安装依赖。
-- 通过采用了 Monorepo 模块来管理项目，所以我们需要在指定包下安装依赖。安装依赖前请确保已经进入到指定包目录下。
-
-:::
-
-```bash
-# cd /path/to/your/package
-pnpm add antdv-next
-```
-
-## 使用
-
-### 全局引入
-
-```ts
-import { createApp } from 'vue';
-import Antd from 'antdv-next';
-import App from './App';
-import 'antdv-next/dist/reset.css';
-
-const app = createApp(App);
-
-app.use(Antd).mount('#app');
-```
-
-#### 使用
-
-```vue
-<template>
-  <a-button>text</a-button>
-</template>
-```
-
-### 局部引入
+## 按需使用组件
 
 ```vue
 <script setup lang="ts">
@@ -51,8 +14,8 @@ import { Button } from 'antdv-next';
 </template>
 ```
 
-::: warning 注意
+**注意**
 
 - 如果组件有依赖样式，则需要再引入样式文件
 
-:::
+要让 [Vben Form](../../components/common-ui/vben-form.md) 通过字段配置使用新组件，还需要在[组件适配器](../../../../apps/web-antdv-next/src/adapter/component/index.ts) 中注册，并核对[表单适配器](../../../../apps/web-antdv-next/src/adapter/form.ts) 的双向绑定属性。

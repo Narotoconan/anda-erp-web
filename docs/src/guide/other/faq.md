@@ -1,60 +1,8 @@
-# 常见问题 #{faq}
+# 常见问题
 
-::: tip 列举了一些常见的问题
+## 可以单独复制应用目录运行吗？
 
-有问题可以先来这里寻找，如果没有可以在 [GitHub Issue](https://github.com/vbenjs/vue-vben-admin/issues) 搜索或者提交你的问题, 如果是讨论性的问题可以在 [GitHub Discussions](https://github.com/vbenjs/vue-vben-admin/discussions)
-
-:::
-
-## 说明
-
-遇到问题,可以先从以下几个方面查找
-
-1. 对应模块的 GitHub 仓库 [issue](https://github.com/vbenjs/vue-vben-admin/issues) 搜索
-2. 从[google](https://www.google.com)搜索问题
-3. 从[百度](https://www.baidu.com)搜索问题
-4. 在下面列表找不到问题可以到 issue 提问 [issues](https://github.com/vbenjs/vue-vben-admin/issues)
-5. 如果不是问题类型的，需要讨论的，请到 [discussions](https://github.com/vbenjs/vue-vben-admin/discussions) 讨论
-
-## 依赖问题
-
-在 `Monorepo` 项目下，需要养成每次 `git pull`代码都要执行`pnpm install`的习惯，因为经常会有新的依赖包加入，项目在`lefthook.yml`已经配置了自动执行`pnpm install`，但是有时候会出现问题，如果没有自动执行，建议手动执行一次。
-
-## apps/web-antd 能否独立运行
-
-**目前不支持。** 各个应用（`apps/web-antd`、`apps/web-ele`、`apps/web-naive`、`apps/web-tdesign`、`apps/web-antdv-next`）都必须保留在大仓目录内运行。
-
-原因是这些应用并非自包含的独立项目，它们依赖大量位于 `packages/` 与 `internal/` 下的 workspace 包。以 `apps/web-antd` 为例，它的 `dependencies` 里有 20 个依赖，其中 14 个是 workspace 包：
-
-```bash
-@vben/access  @vben/common-ui  @vben/constants  @vben/hooks
-@vben/icons   @vben/layouts    @vben/locales    @vben/plugins
-@vben/preferences  @vben/request  @vben/stores  @vben/styles
-@vben/types   @vben/utils
-```
-
-这些包没有发布到 npm，只通过 `pnpm-workspace.yaml` 在仓库内部链接。把 `apps/web-antd` 单独拷出去后，这些依赖会解析失败，应用无法启动。
-
-此外，项目还通过 `pnpm-workspace.yaml` 的 `catalog` 字段统一管理共享依赖的版本（如 `vue`、`tailwindcss`、`vite`）。一旦脱离大仓，版本解析和构建配置都会失效。
-
-因此，运行应用需要保留完整的大仓目录，并在**大仓根目录**执行命令：
-
-```bash
-# 启动 antd 版本
-pnpm dev:antd
-
-# 启动其他版本
-pnpm dev:ele
-pnpm dev:naive
-pnpm dev:tdesign
-pnpm dev:antdv-next
-```
-
-::: tip 关于 dev:antd
-
-`pnpm dev:antd` 等价于 `pnpm -F @vben/web-antd run dev`，即通过 pnpm 的 filter 在根目录启动指定包。
-
-:::
+应用通过 `workspace:*` 依赖 `packages` 和 `internal` 下的包。请保留工作区结构，在根目录执行 `pnpm install` 和 `pnpm dev:antdv-next`。
 
 ## Monorepo 下如何安装依赖
 
@@ -65,24 +13,24 @@ pnpm dev:antdv-next
 先 `cd` 进入应用目录，再执行 `pnpm add`：
 
 ```bash
-# 给 apps/web-antd 安装新依赖
-cd apps/web-antd
+# 给 apps/web-antdv-next 安装新依赖
+cd apps/web-antdv-next
 pnpm add new-lib
 ```
 
-如果不先进入目录，而是在大仓根目录直接执行 `pnpm add new-lib`，pnpm 11 默认会拒绝该命令。若要将依赖添加到根 `package.json`，请执行 `pnpm add new-lib -w`；若要将依赖添加到 `apps/web-antd`，请执行 `pnpm --filter @vben/web-antd add new-lib`。
+如果不先进入目录，而是在大仓根目录直接执行 `pnpm add new-lib`，pnpm 11 默认会拒绝该命令。若要将依赖添加到根 `package.json`，请执行 `pnpm add new-lib -w`；若要将依赖添加到 `apps/web-antdv-next`，请执行 `pnpm --filter @vben/web-antdv-next add new-lib`。
 
 ### 方式二：在根目录用 filter 指定包
 
 ```bash
 # 不切换目录，直接给指定包安装
-pnpm --filter @vben/web-antd add new-lib
+pnpm --filter @vben/web-antdv-next add new-lib
 
 # 安装开发依赖
-pnpm --filter @vben/web-antd add -D new-lib
+pnpm --filter @vben/web-antdv-next add -D new-lib
 ```
 
-两种方式效果一致，`@vben/web-antd` 即 `apps/web-antd` 目录下的 `name` 字段。
+两种方式效果一致，`@vben/web-antdv-next` 即 `apps/web-antdv-next` 目录下的 `name` 字段。
 
 ### 大仓整体安装
 
@@ -90,15 +38,11 @@ pnpm --filter @vben/web-antd add -D new-lib
 # 首次克隆或更新代码后，在根目录安装全部依赖
 pnpm install
 
-# 依赖安装失败时，清理后重装
-pnpm run reinstall
 ```
 
-::: warning 关于 lock 文件
+**关于 lock 文件**
 
 Monorepo 只有一个根 `pnpm-lock.yaml`，所有包的依赖都记录在其中。请不要在 `apps/*` 子目录下单独生成或提交 lock 文件。
-
-:::
 
 ## 关于缓存更新问题
 
@@ -141,12 +85,10 @@ Monorepo 只有一个根 `pnpm-lock.yaml`，所有包的依赖都记录在其中
 </template>
 ```
 
-::: tip 提示
+**提示**
 
 - 如果想使用多个根标签，可以禁用路由切换动画
 - template 下面的根注释节点也算一个节点
-
-:::
 
 ## 我的代码本地开发可以，打包就不行了
 
@@ -185,14 +127,6 @@ registry = https://registry.npmmirror.com/
 
 - 开启 `brotli` 也需要 nginx 另外安装模块
 
-## 运行错误
-
-如果出现类似以下错误，请检查项目全路径（包含所有父级路径）不能出现中文、日文、韩文。否则将会出现路径访问 404 导致以下问题
-
-```ts
-[vite] Failed to resolve module import "antdv-next/dist/antd.css-vben-adminode_modulesantdv-nextdistantd.css". (imported by /@/setup/antdv-next/index.ts)
-```
-
 ## 控制台路由警告问题
 
 如果看到控制台有如下警告，且页面**能正常打开** 可以忽略该警告。
@@ -201,16 +135,6 @@ registry = https://registry.npmmirror.com/
 
 ```ts
 [Vue Router warn]: No match found for location with path "xxxx"
-```
-
-## 启动报错
-
-当出现以下错误信息时，请检查你的 nodejs 版本号是否符合要求
-
-```bash
-TypeError: str.matchAll is not a function
-at Object.extractor (vue-vben-admin-main\node_modules@purge-icons\core\dist\index.js:146:27)
-at Extract (vue-vben-admin-main\node_modules@purge-icons\core\dist\index.js:173:54)
 ```
 
 ## nginx 部署

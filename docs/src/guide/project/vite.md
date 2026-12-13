@@ -5,7 +5,7 @@
 ## 应用
 
 ```ts
-// vite.config.mts
+// vite.config.ts
 import { defineConfig } from '@vben/vite-config';
 
 export default defineConfig(async () => {
@@ -20,7 +20,7 @@ export default defineConfig(async () => {
 ## 包
 
 ```ts
-// vite.config.mts
+// vite.config.ts
 import { defineConfig } from '@vben/vite-config';
 
 export default defineConfig(async () => {

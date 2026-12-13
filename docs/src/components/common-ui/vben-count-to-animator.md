@@ -1,30 +1,24 @@
----
-outline: deep
----
-
 # Vben CountToAnimator 数字动画
 
 `CountToAnimator` 用于展示数字滚动动画效果。
 
 > 如果文档内没有覆盖到你需要的细节，可以结合在线示例一起查看。
 
-::: info 写在前面
+**写在前面**
 
 这是一个轻量数字动画组件。如果你需要完全不同的过渡控制方式，也可以直接使用原生动画方案或自行封装。
-
-:::
 
 ## 基础用法
 
 通过 `start-val` 和 `end-val` 设置数字动画的起始值和结束值，配合 `duration` 控制动画时长。
 
-<DemoPreview dir="demos/vben-count-to-animator/basic" />
+[查看示例源码](../../demos/vben-count-to-animator/basic/index.vue)
 
 ## 自定义前缀与分隔符
 
 通过 `prefix`、`suffix`、`separator` 和 `decimal` 可以控制展示格式。
 
-<DemoPreview dir="demos/vben-count-to-animator/custom" />
+[查看示例源码](../../demos/vben-count-to-animator/custom/index.vue)
 
 ### Props
 

@@ -16,15 +16,13 @@
 
 ## 详细的CSS变量列表
 
-::: warning 注意
+**注意**
 
 css 变量内的颜色，必须使用 `hsl` 格式，如 `0 0% 100%`，不需要加 `hsl()`和 `，`。
 
-:::
-
 你可以查看下面的CSS变量列表，以了解所有可用的变量。
 
-::: details 默认主题 css 变量
+**默认主题 css 变量**
 
 ```css
 :root {
@@ -123,9 +121,7 @@ css 变量内的颜色，必须使用 `hsl` 格式，如 `0 0% 100%`，不需要
 }
 ```
 
-:::
-
-::: details 默认主题黑暗模式 css 变量
+**默认主题黑暗模式 css 变量**
 
 ```css
 .dark,
@@ -218,8 +214,6 @@ css 变量内的颜色，必须使用 `hsl` 格式，如 `0 0% 100%`，不需要
 }
 ```
 
-:::
-
 ## 覆盖默认的 CSS 变量
 
 你只需要在你的项目中覆盖你想要修改的 CSS 变量即可。例如，要更改默认卡片背景色，你可以在你的 CSS 文件中添加以下内容进行覆盖：
@@ -246,13 +240,11 @@ css 变量内的颜色，必须使用 `hsl` 格式，如 `0 0% 100%`，不需要
 
 ## 更改品牌主色
 
-::: tip
+**提示**
 
 - 需要使用 `hsl` 格式颜色格式。
 - 修改后需要清空缓存才可生效。
 - 你可以借助 [第三方工具](https://www.w3schools.com/colors/colors_hsl.asp)来转换颜色。
-
-:::
 
 只需要在应用目录下的`preferences.ts`，自定义配置主色即可：
 
@@ -293,7 +285,7 @@ export const overridesPreferences = defineOverridesPreferences({
 
 框架内置了 16种主题，且还支持自定义主题。理论上，你可以无限制的扩展主题。
 
-::: details 内置主题类型列表
+**内置主题类型列表**
 
 ```ts
 type BuiltinThemeType =
@@ -317,9 +309,7 @@ type BuiltinThemeType =
   | (Record<never, never> & string);
 ```
 
-:::
-
-::: details 内置主题css变量 - light
+**内置主题css变量 - light**
 
 ```css
 :root {
@@ -695,9 +685,7 @@ type BuiltinThemeType =
 }
 ```
 
-:::
-
-::: details 内置主题css变量 - dark
+**内置主题css变量 - dark**
 
 ```css
 .dark,
@@ -1134,8 +1122,6 @@ type BuiltinThemeType =
   --header: 224 71.4% 4.1%;
 }
 ```
-
-:::
 
 ## 新增主题
 

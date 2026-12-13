@@ -1,18 +1,20 @@
 # 国际化
 
+[语言配置](../../../../apps/web-antdv-next/src/locales/index.ts) 同步加载业务文案、antdv-next、Day.js 和 VXE 的语言资源。文件名对应翻译键的第一段。例如 `page.dashboard.title` 对应 [中文 page.json](../../../../apps/web-antdv-next/src/locales/langs/zh-CN/page.json) 和 [英文 page.json](../../../../apps/web-antdv-next/src/locales/langs/en-US/page.json) 内的 `dashboard.title`。
+
 项目已经集成了 [Vue i18n](https://kazupon.github.io/vue-i18n/)，并且已经配置好了中文和英文的语言包。
 
 ## IDE 插件
 
 如果你使用的 vscode 开发工具，则推荐安装 [i18n Ally](https://marketplace.visualstudio.com/items?itemName=Lokalise.i18n-ally) 这个插件。它可以帮助你更方便的管理国际化的文案，安装了该插件后，你的代码内可以实时看到对应的语言内容：
 
-![](/public/guide/locale.png)
+![](../../public/guide/locale.png)
 
 ## 配置默认语言
 
 只需要覆盖默认的偏好设置即可，在对应的应用内，找到 `src/preferences.ts` 文件，修改 `locale` 的值即可：
 
-```ts {3}
+```ts
 export const overridesPreferences = defineOverridesPreferences({
   app: {
     locale: 'en-US',
@@ -34,31 +36,29 @@ await changeLocale('en-US');
 
 ## 新增翻译文本
 
-::: warning 注意
+**注意**
 
 - 请不要将业务翻译文本放到 `@vben/locales` 内，这样可以更好的管理业务和通用的翻译文本。
 - 有多个语言包的情况下，新增翻译文本时，需要在所有语言包内新增对应的文本。
 
-:::
-
 新增翻译文本，只需要在对应的应用内，找到 `src/locales/langs/`，新增对应的文本即可，例:
 
-**src/locales/langs/zh-CN/\*.json**
+**src/locales/langs/zh-CN/page.json**
 
 ```json
 {
-  "about": {
-    "desc": "Vben Admin 是一个现代的管理模版。"
+  "dashboard": {
+    "title": "首页"
   }
 }
 ```
 
-**src/locales/langs/en-US/\*.json**
+**src/locales/langs/en-US/page.json**
 
 ```json
 {
-  "about": {
-    "desc": "Vben Admin is a modern management template."
+  "dashboard": {
+    "title": "Home"
   }
 }
 ```
@@ -74,10 +74,10 @@ await changeLocale('en-US');
 import { computed } from 'vue';
 import { $t } from '@vben/locales';
 
-const items = computed(() => [{ title: $t('demos.title') }]);
+const items = computed(() => [{ title: $t('page.dashboard.title') }]);
 </script>
 <template>
-  <div>{{ $t('demos.title') }}</div>
+  <div>{{ $t('page.dashboard.title') }}</div>
   <template v-for="item in items">
     <div>{{ item.title }}</div>
   </template>
@@ -103,7 +103,7 @@ const items = computed(() => [{ title: $t('demos.title') }]);
 
 如果你想隐藏语言切换按钮，在对应应用的 `src/preferences.ts` 中关闭 `widget.languageToggle`：
 
-```ts {3}
+```ts
 export const overridesPreferences = defineOverridesPreferences({
   widget: {
     languageToggle: false,
@@ -113,11 +113,9 @@ export const overridesPreferences = defineOverridesPreferences({
 
 ## 远程加载语言包
 
-::: tip 提示
+**提示**
 
 通过项目自带的`request`工具进行接口请求时，默认请求头里会带上 [Accept-Language](https://developer.mozilla.org/zh-CN/docs/Web/HTTP/Headers/Accept-Language) ，服务端可根据请求头进行动态数据国际化处理。
-
-:::
 
 每个应用都有一个独立的语言包，它可以覆盖通用的语言配置，你可以通过远程加载的方式来获取对应的语言包，只需要在对应的应用内，找到 `src/locales/index.ts` 文件，修改 `loadMessages` 方法即可：
 
@@ -162,8 +160,7 @@ const french = {
   async function setupI18n(app: App, options: LocaleSetupOptions = {}) {
     await coreSetup(app, {
       ...localeConfig,
-      missingWarn: !import.meta.env.PROD, // [!code --]
-      missingWarn: false, // [!code ++]
+      missingWarn: false,
       ...options,
     });
   }

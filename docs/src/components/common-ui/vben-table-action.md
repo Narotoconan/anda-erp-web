@@ -1,54 +1,48 @@
----
-outline: deep
----
-
 # Vben TableAction 表格操作
 
 `TableAction` 用于在表格操作列中渲染一组操作按钮，参考 vben2 的 TableAction 设计。基于 shadcn-ui 构建，支持权限控制、气泡确认、提示、下拉「更多」、分割线等能力，可在表格内外任意场景复用。
 
 > 如果文档内没有覆盖到你需要的细节，可以结合在线示例一起查看。
 
-::: info 写在前面
+**写在前面**
 
 组件本身不依赖任何业务逻辑（不直接读取权限 store），权限通过注入 `hasPermission` 实现，从而保持核心层零耦合、可跨框架复用。在 vxe-table 中推荐通过列插槽（`slots: { default: 'action' }`）在页面里渲染，不改变表格原有的渲染机制。
-
-:::
 
 ## 基础用法
 
 通过 `actions` 传入操作项数组，每项包含 `text`、`onClick` 等；`danger` 标记危险操作，`divider` 显示按钮间分割线。
 
-<DemoPreview dir="demos/vben-table-action/basic" />
+[查看示例源码](../../demos/vben-table-action/basic/index.vue)
 
 ## 提示
 
 通过 `tooltip` 为操作项添加提示，支持字符串或 `{ content, side }` 配置。
 
-<DemoPreview dir="demos/vben-table-action/tooltip" />
+[查看示例源码](../../demos/vben-table-action/tooltip/index.vue)
 
 ## 气泡确认
 
 通过 `popConfirm` 开启点击前的气泡确认，常用于删除等危险操作。
 
-<DemoPreview dir="demos/vben-table-action/popconfirm" />
+[查看示例源码](../../demos/vben-table-action/popconfirm/index.vue)
 
 ## 更多下拉
 
 通过 `dropdownActions` 将次要操作收纳到「更多」下拉中，`moreText` 可自定义按钮文案。
 
-<DemoPreview dir="demos/vben-table-action/dropdown" />
+[查看示例源码](../../demos/vben-table-action/dropdown/index.vue)
 
 ## 权限控制
 
 为操作项设置 `auth` 权限码，并注入 `hasPermission` 判断函数，无权限的操作会被隐藏。
 
-<DemoPreview dir="demos/vben-table-action/permission" />
+[查看示例源码](../../demos/vben-table-action/permission/index.vue)
 
 ## 在 vxe-table 中使用
 
 不改变 vxe-table 原有渲染方式，推荐在列配置中声明插槽，在页面通过插槽渲染。
 
-::: tip 推荐：使用适配器封装的版本项目的 `#/adapter/vxe-table` 已对 `VbenTableAction` 做了二次封装，内部统一注入了 `hasPermission`（基于 `useAccess().hasAccessByCodes`）。因此从适配器引入时**无需再传入 `:has-permission`**，只需通过操作项的 `auth` 字段声明权限码即可。:::
+**推荐：使用适配器封装的版本项目的 `#/adapter/vxe-table` 已对 `VbenTableAction` 做了二次封装，内部统一注入了 `hasPermission`（基于 `useAccess().hasAccessByCodes`）。因此从适配器引入时**无需再传入 `:has-permission`**，只需通过操作项的 `auth` 字段声明权限码即可。:::**
 
 ```ts
 // data.ts —— 列配置声明插槽

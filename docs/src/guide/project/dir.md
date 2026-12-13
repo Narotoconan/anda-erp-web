@@ -1,17 +1,12 @@
 # 目录说明
 
-目录使用 Monorepo 管理，项目结构如下：
+以下列出参与开发的目录。`apps/backend-mock` 和 `scripts/turbo-run` 保留在磁盘中，未加入 pnpm 工作区。
 
 ```bash
 .
 ├── README.md # 项目说明文档
 ├── apps # 项目应用目录
-│   ├── backend-mock # 后端模拟服务应用
-│   ├── web-antd # 基于 Ant Design Vue 的前端应用
-│   ├── web-antdv-next # 基于 Ant Design Vue Next 的前端应用
-│   ├── web-ele # 基于 Element Plus 的前端应用
-│   ├── web-naive # 基于 Naive UI 的前端应用
-│   └── web-tdesign # 基于 TDesign 的前端应用
+│   └── web-antdv-next # Anda ERP 前端应用
 ├── cspell.json # CSpell 配置文件
 ├── docs # 项目文档目录
 ├── eslint.config.mjs # ESLint 配置文件
@@ -39,6 +34,8 @@
 │   │   ├── composables # 组合式 API
 │   │   ├── preferences # 偏好设置
 │   │   └── ui-kit # UI 组件集合
+│   │       ├── form-ui # 表单
+│   │       ├── popup-ui # 弹窗与抽屉
 │   │       ├── layout-ui # 布局 UI
 │   │       ├── menu-ui # 菜单 UI
 │   │       ├── shadcn-ui # shadcn UI
@@ -58,12 +55,10 @@
 │   ├── styles # 样式
 │   ├── types # 类型定义
 │   └── utils # 工具
-├── playground # 演示目录
 ├── pnpm-lock.yaml # pnpm 锁定文件
 ├── pnpm-workspace.yaml # pnpm 工作区配置文件
 ├── scripts # 脚本目录
 │   ├── deploy # 部署相关脚本
-│   ├── turbo-run # Turbo 运行脚本
 │   └── vsh # VSH 脚本
 ├── stylelint.config.mjs # Stylelint 配置文件
 ├── turbo.json # Turbo 配置文件

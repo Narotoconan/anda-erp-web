@@ -2,7 +2,7 @@
 
 全局 loading 指的是页面刷新时出现的加载效果，通常是一个旋转的图标：
 
-![Global loading spinner](/guide/loading.png)
+![Global loading spinner](../../public/guide/loading.png)
 
 ## 原理
 
@@ -22,14 +22,14 @@ VITE_INJECT_APP_LOADING=false
 
 项目内置的默认模板位于 `internal/vite-config/src/plugins/inject-app-loading/default-loading.html`，可作为自定义参考。
 
-::: tip
+**提示**
 
 - 你可以使用跟`index.html`一样的语法，比如`VITE_APP_TITLE`变量，来获取应用的标题。
 - 必须保证有一个`id="__app-loading__"`的元素。
 - 给`id="__app-loading__"`的元素，加一个 `hidden` class。
 - 必须保证有一个`style[data-app-loading="inject-css"]`的元素。
 
-```html{1,4}
+```html
 <style data-app-loading="inject-css">
   #__app-loading__.hidden {
     pointer-events: none;
@@ -44,5 +44,3 @@ VITE_INJECT_APP_LOADING=false
   <div class="title">%VITE_APP_TITLE%</div>
 </div>
 ```
-
-:::

@@ -1,15 +1,17 @@
-# 介绍
+# Anda ERP 组件使用指南
 
-::: info README
+以下文档来自项目使用的 Vben 版本。示例仅供阅读，代码中的 `#/` 对应应用的 [src 目录](../../../apps/web-antdv-next/src)。
 
-该文档介绍的是框架组件的使用方法、属性、事件等。如果你觉得现有组件的封装不够理想，或者不完全符合你的需求，大可以直接使用原生组件，亦或亲手封装一个适合的组件。框架提供的组件并非束缚，使用与否，完全取决于你的需求与自由。
-
-:::
-
-## 布局组件
-
-布局组件一般在页面内容区域用作顶层容器组件，提供一些统一的布局样式和基本功能。
-
-## 通用组件
-
-通用组件是一些常用的组件，比如弹窗、抽屉、表单等。大部分基于 `Tailwind CSS` 实现，可适用于不同 UI 组件库的应用。
+- [Page 常规页面组件](layout-ui/page.md)
+- [Vben Alert 轻量提示框](common-ui/vben-alert.md)
+- [Vben ApiComponent Api组件包装器](common-ui/vben-api-component.md)
+- [Vben CountToAnimator 数字动画](common-ui/vben-count-to-animator.md)
+- [Vben Cropper 图片裁剪](common-ui/vben-cropper.md)
+- [Vben Descriptions 描述列表](common-ui/vben-descriptions.md)
+- [Vben Drawer 抽屉](common-ui/vben-drawer.md)
+- [Vben EllipsisText 省略文本](common-ui/vben-ellipsis-text.md)
+- [Vben Form 表单](common-ui/vben-form.md)
+- [Vben Modal 模态框](common-ui/vben-modal.md)
+- [Vben TableAction 表格操作](common-ui/vben-table-action.md)
+- [Vben Tiptap 富文本编辑器](common-ui/vben-tiptap.md)
+- [Vben Vxe Table 表格](common-ui/vben-vxe-table.md)

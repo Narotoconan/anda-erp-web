@@ -1,10 +1,6 @@
----
-outline: deep
----
-
 # Vben Form 表单
 
-::: warning 字段插槽破坏性变更
+**字段插槽破坏性变更**
 
 字段命名 slot 的控件绑定已统一收拢到 `slotProps.componentProps`。旧写法会把 `field`、`formApi`、`values` 等表单元数据一并传给实际控件，可能产生无效属性和 Vue 运行时警告。
 
@@ -20,249 +16,41 @@ outline: deep
 
 当前版本启动 Vben 应用或 Playground 开发服务器时会在终端输出一次迁移警告，页面加载时浏览器控制台也会提示。该提示不会进入生产构建，并计划在下个版本移除。
 
-:::
-
-框架提供的表单组件，可适配 `Element Plus`、`Ant Design Vue`、`Naive UI` 等框架。
+Anda ERP 通过 antdv-next 适配器使用 Vben Form。
 
 > 如果文档内没有参数说明，可以尝试在在线示例内寻找
 
-::: info 写在前面
+**写在前面**
 
 如果你觉得现有组件的封装不够理想，或者不完全符合你的需求，大可以直接使用原生组件，亦或亲手封装一个适合的组件。框架提供的组件并非束缚，使用与否，完全取决于你的需求与自由。
-
-:::
 
 ## 适配器
 
 表单内部使用 [TanStack Form](https://tanstack.com/form/latest/docs/framework/vue/overview) 管理状态与校验生命周期，并使用 [Zod 4](https://zod.dev/v4) 描述 schema。业务侧仍通过 `useVbenForm`、`FormApi` 和组件适配器使用表单，不应直接依赖底层 TanStack 实例。
 
-从 Zod 3 或旧表单引擎升级时，请先阅读 [Zod 4 与 TanStack Form 迁移指南](/guide/in-depth/zod-v4-form-migration)。
+从 Zod 3 或旧表单引擎升级时，请先阅读 [Zod 4 与 TanStack Form 迁移指南](../../guide/in-depth/zod-v4-form-migration.md)。
 
 ### 适配器说明
 
-每个应用都有不同的 UI 框架，所以在应用的 `src/adapter/form` 和 `src/adapter/component` 内部，你可以根据自己的需求，进行组件适配。下面是 `Ant Design Vue` 的适配器示例代码，可根据注释查看说明：
+本项目使用 [表单适配器](../../../../apps/web-antdv-next/src/adapter/form.ts) 和 [组件适配器](../../../../apps/web-antdv-next/src/adapter/component/index.ts)。
 
 必须先初始化组件适配器，再调用 `setupVbenForm`。每次调用都会以当前全局组件注册表重建组件及模型属性映射；重复初始化时，已从注册表移除的组件会同步清理，内置组件及其默认绑定保持不变。
 
-::: details ant design vue 表单适配器
-
-```ts
-import type {
-  FormValues,
-  VbenFormProps as FormProps,
-  VbenFormSchema as FormSchema,
-} from '@vben/common-ui';
-
-import type { ComponentType } from './component';
-
-import { setupVbenForm, useVbenForm as useForm, z } from '@vben/common-ui';
-import { $t } from '@vben/locales';
-
-import { initComponentAdapter } from './component';
-
-initComponentAdapter();
-setupVbenForm<ComponentType>({
-  config: {
-    // ant design vue组件库默认都是 v-model:value
-    baseModelPropName: 'value',
-    // 仅当组件不发送 update:*、只发送 change 时启用
-    changeEventFallback: false,
-    // 一些组件库空值为 null，重置表单时需要和实际组件行为保持一致
-    emptyStateValue: null,
-    // 一些组件是 v-model:checked 或者 v-model:fileList
-    modelPropNameMap: {
-      Checkbox: 'checked',
-      Radio: 'checked',
-      Switch: 'checked',
-      Upload: 'fileList',
-    },
-  },
-  rules: {
-    // 输入项目必填国际化适配
-    required: (value, _params, ctx) => {
-      if (value === undefined || value === null || value.length === 0) {
-        return $t('ui.formRules.required', [ctx.label]);
-      }
-      return true;
-    },
-    // 选择项目必填国际化适配
-    selectRequired: (value, _params, ctx) => {
-      if (value === undefined || value === null) {
-        return $t('ui.formRules.selectRequired', [ctx.label]);
-      }
-      return true;
-    },
-  },
-});
-
-function useVbenForm<TValues extends FormValues = FormValues>(
-  options: FormProps<ComponentType, Record<never, never>, TValues>,
-) {
-  return useForm<TValues, ComponentType, Record<never, never>>(options);
-}
-
-export { useVbenForm, z };
-export type VbenFormSchema<TValues extends FormValues = FormValues> =
-  FormSchema<ComponentType, Record<never, never>, TValues>;
-export type VbenFormProps<TValues extends FormValues = FormValues> = FormProps<
-  ComponentType,
-  Record<never, never>,
-  TValues
->;
-```
-
-:::
-
-::: details ant design vue 组件适配器
-
-```ts
-/**
- * 通用组件共同的使用的基础组件，原先放在 adapter/form 内部，限制了使用范围，这里提取出来，方便其他地方使用
- * 可用于 vben-form、vben-modal、vben-drawer 等组件使用,
- */
-
-import type { BaseFormComponentType } from '@vben/common-ui';
-
-import type { Component, SetupContext } from 'vue';
-import { h } from 'vue';
-
-import { globalShareState } from '@vben/common-ui';
-import { $t } from '@vben/locales';
-import {
-  AutoComplete,
-  Button,
-  Checkbox,
-  CheckboxGroup,
-  DatePicker,
-  Divider,
-  Input,
-  InputNumber,
-  InputPassword,
-  Mentions,
-  notification,
-  Radio,
-  RadioGroup,
-  RangePicker,
-  Rate,
-  Select,
-  Space,
-  Switch,
-  Textarea,
-  TimePicker,
-  TreeSelect,
-  Upload,
-} from 'antdv-next';
-
-const withDefaultPlaceholder = <T extends Component>(
-  component: T,
-  type: 'input' | 'select',
-) => {
-  return (props: any, { attrs, slots }: Omit<SetupContext, 'expose'>) => {
-    const placeholder = props?.placeholder || $t(`ui.placeholder.${type}`);
-    return h(component, { ...props, ...attrs, placeholder }, slots);
-  };
-};
-
-// 这里需要自行根据业务组件库进行适配，需要用到的组件都需要在这里类型说明
-export type ComponentType =
-  | 'AutoComplete'
-  | 'Checkbox'
-  | 'CheckboxGroup'
-  | 'DatePicker'
-  | 'DefaultButton'
-  | 'Divider'
-  | 'Input'
-  | 'InputNumber'
-  | 'InputPassword'
-  | 'Mentions'
-  | 'PrimaryButton'
-  | 'Radio'
-  | 'RadioGroup'
-  | 'RangePicker'
-  | 'Rate'
-  | 'Select'
-  | 'Space'
-  | 'Switch'
-  | 'Textarea'
-  | 'TimePicker'
-  | 'TreeSelect'
-  | 'Upload'
-  | BaseFormComponentType;
-
-async function initComponentAdapter() {
-  const components: Partial<Record<ComponentType, Component>> = {
-    // 如果你的组件体积比较大，可以使用异步加载
-    // Button: () =>
-    // import('xxx').then((res) => res.Button),
-
-    AutoComplete,
-    Checkbox,
-    CheckboxGroup,
-    DatePicker,
-    // 自定义默认按钮
-    DefaultButton: (props, { attrs, slots }) => {
-      return h(Button, { ...props, attrs, type: 'default' }, slots);
-    },
-    Divider,
-    Input: withDefaultPlaceholder(Input, 'input'),
-    InputNumber: withDefaultPlaceholder(InputNumber, 'input'),
-    InputPassword: withDefaultPlaceholder(InputPassword, 'input'),
-    Mentions: withDefaultPlaceholder(Mentions, 'input'),
-    // 自定义主要按钮
-    PrimaryButton: (props, { attrs, slots }) => {
-      return h(Button, { ...props, attrs, type: 'primary' }, slots);
-    },
-    Radio,
-    RadioGroup,
-    RangePicker,
-    Rate,
-    Select: withDefaultPlaceholder(Select, 'select'),
-    Space,
-    Switch,
-    Textarea: withDefaultPlaceholder(Textarea, 'input'),
-    TimePicker,
-    TreeSelect: withDefaultPlaceholder(TreeSelect, 'select'),
-    Upload,
-  };
-
-  // 将组件注册到全局共享状态中
-  globalShareState.setComponents(components);
-
-  // 定义全局共享状态中的消息提示
-  globalShareState.defineMessage({
-    // 复制成功消息提示
-    copyPreferencesSuccess: (title, content) => {
-      notification.success({
-        description: content,
-        message: title,
-        placement: 'bottomRight',
-      });
-    },
-  });
-}
-
-export { initComponentAdapter };
-```
-
-:::
-
 ## 基础用法
 
-::: tip README
+**README**
 
 下方示例代码中的，存在一些国际化、主题色未适配问题，这些问题只在文档内会出现，实际使用并不会有这些问题，可忽略，不必纠结。
 
-:::
-
 使用 `useVbenForm` 创建最基础的表单。
 
-<DemoPreview dir="demos/vben-form/basic" />
+[查看示例源码](../../demos/vben-form/basic/index.vue)
 
 ## 查询表单
 
 查询表单是一种特殊的表单，用于查询数据。查询表单不会触发表单验证，只会触发查询事件。
 
-<DemoPreview dir="demos/vben-form/query" />
+[查看示例源码](../../demos/vben-form/query/index.vue)
 
 ## 表单分组
 
@@ -316,7 +104,7 @@ const [Form, formApi] = useVbenForm({
 });
 ```
 
-<DemoPreview dir="demos/vben-form/value-format" />
+[查看示例源码](../../demos/vben-form/value-format/index.vue)
 
 ## 性能基准
 
@@ -338,7 +126,7 @@ pnpm exec vitest bench --run packages/@core/ui-kit/form-ui/__tests__/form-compon
 
 表单校验是一个非常重要的功能，可以通过 `rules` 属性进行校验。
 
-<DemoPreview dir="demos/vben-form/rules" />
+[查看示例源码](../../demos/vben-form/rules/index.vue)
 
 ## 表单联动
 
@@ -348,19 +136,19 @@ _注意_ 需要指定 `dependencies` 的 `triggerFields` 属性，设置由谁�
 
 新代码推荐使用 `dependencies.resolve(context)` 一次返回完整动态状态。它只在 `triggerFields` 变化时执行，并原子更新 `if`、`show`、`disabled`、`required`、`rules`、`componentProps`、`help` 和 `renderComponentContent`，避免多个异步回调产生中间状态。原有多回调结构继续兼容。
 
-<DemoPreview dir="demos/vben-form/dynamic" />
+[查看示例源码](../../demos/vben-form/dynamic/index.vue)
 
 ## 自定义组件
 
 如果你的业务组件库没有提供某个组件，你可以自行封装一个组件，然后加到表单内部。
 
-<DemoPreview dir="demos/vben-form/custom" />
+[查看示例源码](../../demos/vben-form/custom/index.vue)
 
 ## 操作
 
 一些常见的表单操作。
 
-<DemoPreview dir="demos/vben-form/api" />
+[查看示例源码](../../demos/vben-form/api/index.vue)
 
 ## API
 
@@ -519,29 +307,23 @@ const submitting = formApi.form.useSelector((state) => state.meta.submitting);
 | compact | 是否紧凑模式(忽略为校验信息所预留的空间) | `boolean` | false |
 | scrollToFirstError | 表单验证失败时是否自动滚动到第一个错误字段 | `boolean` | false |
 
-::: warning formApi.form 的挂载时机
+**formApi.form 的挂载时机**
 
 `formApi.form` 是 `<Form />` 挂载后注入的 `FormContextApi`。不要在调用 `useVbenForm` 时从第二个返回值中解构或缓存 `form`，否则会保留挂载前的空引用。业务操作优先使用 `formApi` 上会等待挂载的公开方法，例如 `getRawValues()`、`setFieldError()`、`setFieldValue()` 和 `validate()`；只有在已经挂载的表单上下文中才直接使用 `formApi.form` 的细粒度订阅方法。
 
-:::
-
-::: tip handleValuesChange
+**handleValuesChange**
 
 `handleValuesChange` 的第一个参数是未编码的只读 `TFormValues`，第二个参数是本次发生变化的 schema 字段名。第三个参数 `getFormattedValues` 是惰性函数：不调用就不会执行 codec 或旧格式化管道。
 
 `getRawValues()` 和 `getValues()` 分别只生成一份目标快照；确实需要同时比较两种结构时再调用 `getValueSnapshot()`。`handleSubmit(values, rawValues)` 会在提交边界同时提供格式化结果和对应的原始快照。
 
-:::
-
-::: tip 旧格式化 API
+**旧格式化 API**
 
 `schema.valueFormat`、`fieldMappingTime` 和 `arrayToStringFields` 仍保持原运行时行为，但已经标记为 `@deprecated`，开发环境首次使用时会提示迁移。配置 codec 后只执行 codec；同时存在的旧配置会被忽略，避免重复转换。
 
-:::
-
 ### TS 类型说明
 
-::: details ActionButtonOptions
+**ActionButtonOptions**
 
 ```ts
 export interface ActionButtonOptions {
@@ -564,9 +346,7 @@ export interface ActionButtonOptions {
 }
 ```
 
-:::
-
-::: details FormCommonConfig
+**FormCommonConfig**
 
 ```ts
 export interface FormCommonConfig {
@@ -634,9 +414,7 @@ export interface FormCommonConfig {
 }
 ```
 
-:::
-
-::: details FormFieldSchema
+**FormFieldSchema**
 
 ```ts
 export interface FormFieldSchema<
@@ -678,9 +456,7 @@ export interface FormFieldSchema<
 
 顶层 `componentProps`、`help` 和 `renderComponentContent` 函数只接收轻量 `FormSchemaContext`，适合数组行索引、字段路径等 schema 信息。需要读取表单值时，使用 `dependencies.resolve({ values, ... })`，避免每个字段订阅整份 values。
 
-:::
-
-::: details FormGroupSchema
+**FormGroupSchema**
 
 `schema` 数组中的每一项要么是字段（`FormFieldSchema`），要么是分组（`FormGroupSchema`），以 `type: 'group'` 区分。
 
@@ -717,9 +493,7 @@ export type FormSchema<
 > = FormFieldSchema<T, TValues> | FormGroupSchema<T, TValues>;
 ```
 
-:::
-
-::: details FormValueFormat
+**FormValueFormat**
 
 `FormValueFormat` 是兼容类型，已标记为 `@deprecated`。新代码应使用 `FormCodec<TFormValues, TSubmitValues>`。
 
@@ -734,8 +508,6 @@ type FormValueFormat = (
 - 返回 `undefined`：保持当前字段已被移除
 - 返回其他值：将当前字段恢复/写回为该值
 - `setValue(fieldName, value)`：用于把一个字段拆分写入其他字段
-
-:::
 
 ### 表单联动
 
@@ -837,7 +609,7 @@ import { z } from '#/adapter/form';
 | expand-before | 展开按钮之前的位置 |
 | expand-after  | 展开按钮之后的位置 |
 
-::: tip 字段插槽
+**字段插槽**
 
 除了以上内置插槽之外，`schema` 属性中每个字段的 `fieldName` 都可以作为插槽名称。这些字段插槽的优先级高于 `component` 定义的组件。
 
@@ -852,8 +624,6 @@ import { z } from '#/adapter/form';
 ```
 
 `field`、`componentField`、`modelValue`、`name`、`disabled`、`isInValid`、`values` 和 `formApi` 保留在 slot 根级，供模板逻辑使用，不会自动传入实际控件。
-
-:::
 
 ## useCustomFieldValue
 
@@ -881,13 +651,11 @@ const { disabled, error } = useCustomFieldValue(() => modelValue.value);
 
 取值函数的结果变化时，值会写回表单字段、清空该字段的校验状态，并按表单项的 `validateOn` 触发一次校验。值与表单当前值一致时（`setValues`、重置下发的值经组件流回来）不重复写回，也不触发校验；开启 `deep` 后表单里存的是值的副本，组件原地改同一个对象也照样能识别出变化。同一个表单项只接受一个取值函数，重复注册会被忽略并在控制台告警。
 
-::: warning 保持组件受控
+**保持组件受控**
 
 组件的值要继续走 `modelValue`（插槽里就是 `v-bind="slotProps.componentProps"`），这样 `setValues`、重置才能顺着 props 流回组件。schema 里 `component` 写成字符串时，模型属性名由适配器决定（antdv 是 `value`），插槽组件用标准 `modelValue` 的话需要显式声明 `modelPropName: 'modelValue'`，否则组件收不到表单下发的值，点重置就只清空了表单里的值、组件界面上还留着旧的选中态。
 
 只有完全自持内部状态、不接受外部值的组件，才需要用返回的 `value` 自行同步。
-
-:::
 
 ### 参数
 

@@ -1,10 +1,8 @@
 # 样式
 
-::: tip 前言
+**前言**
 
 对于 vue 项目，[官方文档](https://vuejs.org/api/sfc-css-features.html#deep-selectors) 对语法已经有比较详细的介绍，这里主要是介绍项目中的样式文件结构和使用。
-
-:::
 
 ## 项目结构
 

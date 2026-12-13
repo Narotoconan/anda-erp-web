@@ -1,42 +1,34 @@
----
-outline: deep
----
-
 # Vben Alert 轻量提示框
 
 `Alert` 提供了一组纯 JavaScript 调用的轻量提示框能力，适合快速创建 `alert`、`confirm`、`prompt` 这类简单交互。
 
-::: info 适用场景
+**适用场景**
 
 `Alert` 与 `Modal` 的能力有部分重叠，但更适合临时确认、简单提示和轻量输入场景。复杂弹窗仍然建议使用 `Vben Modal`。
 
-:::
-
-::: tip 注意
+**注意**
 
 通过 `alert`、`confirm`、`prompt` 动态创建的弹窗，在已经打开的情况下不支持 HMR 热更新。修改相关代码后，需要关闭后重新打开。
-
-:::
 
 ## 基础用法
 
 使用 `alert` 创建只有确认按钮的提示框。
 
-<DemoPreview dir="demos/vben-alert/alert" />
+[查看示例源码](../../demos/vben-alert/alert/index.vue)
 
 使用 `confirm` 创建带确认和取消按钮的提示框。
 
-<DemoPreview dir="demos/vben-alert/confirm" />
+[查看示例源码](../../demos/vben-alert/confirm/index.vue)
 
 使用 `prompt` 创建可接收用户输入的提示框。
 
-<DemoPreview dir="demos/vben-alert/prompt" />
+[查看示例源码](../../demos/vben-alert/prompt/index.vue)
 
 ## useAlertContext
 
 当 `content`、`footer` 或 `icon` 使用的是自定义组件时，可以在这些组件内部通过 `useAlertContext()` 获取当前弹窗上下文，并主动触发确认或取消。
 
-::: tip 注意
+**注意**
 
 `useAlertContext` 只能在 `setup` 或函数式组件中使用。:::
 

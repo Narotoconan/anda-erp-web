@@ -1,20 +1,16 @@
----
-outline: deep
----
-
 # 登录
 
-本文介绍如何去改造自己的应用程序登录页以及如何快速的对接登录页面接口。
+[登录页](../../../../apps/web-antdv-next/src/views/_core/authentication/login.vue) 当前显示账号密码和滑块验证。提交后由 [authLogin](../../../../apps/web-antdv-next/src/store/auth.ts) 调用[认证接口](../../../../apps/web-antdv-next/src/api/core/auth.ts)。下文描述 Vben 模板约定，尚未对接 Anda ERP。后端返回的 `data.token` 需映射为模板使用的 `accessToken`，并核对用户信息、角色和权限码来源。
 
 ## 登录页面调整
 
 如果你想调整登录页面的标题、描述和图标以及工具栏，你可以通过配置 `AuthPageLayout` 组件的参数来实现。
 
-![login](/guide/login.png)
+![login](../../public/guide/login.png)
 
 只需要在应用下的 `src/layouts/auth.vue` 内，配置`AuthPageLayout`的 `props`参数即可：
 
-```vue {2-7}
+```vue
 <AuthPageLayout
   :copyright="true"
   :toolbar="true"
@@ -38,7 +34,7 @@ outline: deep
 />
 ```
 
-::: details AuthenticationLogin 组件参数
+**AuthenticationLogin 组件参数**
 
 ```ts
 {
@@ -108,13 +104,9 @@ outline: deep
 }
 ```
 
-:::
+**Note**
 
-::: tip Note
-
-如果这些配置不能满足你的需求，你可以自行实现登录表单及相关登录逻辑或者给我们提交 `PR`。
-
-:::
+如果这些配置不能满足你的需求，你可以自行实现登录表单及相关登录逻辑。
 
 ## 接口对接流程
 
@@ -138,33 +130,11 @@ interface HttpResponse<T = any> {
 
 如果你不符合这个格式，你需要先阅读 [服务端交互](../essentials/server.md) 文档，改造你的`request.ts`配置。
 
-- 其次你需要在先将本地代理地址改为你的真实后端地址，你可以在应用下的 `vite.config.mts` 内配置：
-
-```ts
-import { defineConfig } from '@vben/vite-config';
-
-export default defineConfig(async () => {
-  return {
-    vite: {
-      server: {
-        proxy: {
-          '/api': {
-            changeOrigin: true,
-            rewrite: (path) => path.replace(/^\/api/, ''),
-            // 这里改为你的真实接口地址
-            target: 'http://localhost:5320/api',
-            ws: true,
-          },
-        },
-      },
-    },
-  };
-});
-```
+- 开发服务器已配置 `/api` 代理，参见[请求封装](../essentials/server.md)。
 
 ### 登录接口
 
-为了能正常登录，你的后端最少需要提供 `2-3` 个接口：
+下列示例对应模板使用的三类数据，可按后端契约合并或调整请求。
 
 - 登录接口
 
@@ -212,7 +182,7 @@ export async function getAccessCodesApi() {
 
 如果你不需要这个权限，你只需要把代码改为返回一个空数组即可。
 
-```ts {2}
+```ts
 export async function getAccessCodesApi() {
   // 这里返回一个空数组即可
   return [];

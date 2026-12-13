@@ -1,20 +1,12 @@
----
-outline: deep
----
-
 # 缓存
 
-::: tip 前言
+**前言**
 
 基于**策略模式**的异步存储管理方案，支持多种存储后端（localStorage、IndexedDB、Memory），提供统一 API。所有方法均为异步，便于在 Driver 间无缝切换。
 
-:::
-
-::: tip
+**提示**
 
 `@vben/utils` 已重新导出缓存模块的全部能力，业务侧统一从 `@vben/utils` 引入即可。
-
-:::
 
 ## 架构设计
 

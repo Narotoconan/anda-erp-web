@@ -10,18 +10,7 @@
 - 🔄 支持循环依赖扫描
 - 📝 提供包发布检查功能
 
-## 安装
-
-```bash
-# 使用 pnpm 安装
-pnpm add -D @vben/vsh
-
-# 或者使用 npm
-npm install -D @vben/vsh
-
-# 或者使用 yarn
-yarn add -D @vben/vsh
-```
+工作区已包含此工具，在仓库根目录运行 `pnpm exec vsh --help` 查看可用命令。
 
 ## 使用方法
 

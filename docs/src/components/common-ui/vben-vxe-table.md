@@ -1,18 +1,14 @@
----
-outline: deep
----
-
 # Vben Vxe Table 表格
+
+示例使用的 [模拟接口](../../demos/vben-vxe-table/mock-api.ts) 和 [表格数据](../../demos/vben-vxe-table/table-data.ts)。
 
 `Vben Vxe Table` 基于 [vxe-table](https://vxetable.cn/v4/#/grid/api?apiKey=grid) 和 `Vben Form` 做了二次封装，用于构建带搜索表单的列表页面。
 
 > 如果文档内没有覆盖到你需要的细节，可以结合在线示例和 [vxe-grid 官方 API](https://vxetable.cn/v4/#/grid/api?apiKey=grid) 一起查看。
 
-::: info 写在前面
+**写在前面**
 
 如果现有封装不满足你的场景，可以直接使用原生 `vxe-table` 能力，或者在适配层中继续扩展。
-
-:::
 
 ## 适配器
 
@@ -20,7 +16,7 @@ outline: deep
 
 ### 适配器示例
 
-::: details vxe-table 表格适配器
+**vxe-table 表格适配器**
 
 ```ts
 import { h } from 'vue';
@@ -86,19 +82,17 @@ export { useVbenVxeGrid };
 export type * from '@vben/plugins/vxe-table';
 ```
 
-:::
-
 ## 基础表格
 
 通过 `useVbenVxeGrid` 创建一个基础表格。
 
-<DemoPreview dir="demos/vben-vxe-table/basic" />
+[查看示例源码](../../demos/vben-vxe-table/basic/index.vue)
 
 ## 远程加载
 
 通过配置 `proxyConfig.ajax.query` 实现远程数据加载。
 
-<DemoPreview dir="demos/vben-vxe-table/remote" />
+[查看示例源码](../../demos/vben-vxe-table/remote/index.vue)
 
 ## 树形表格
 
@@ -112,13 +106,13 @@ treeConfig: {
 },
 ```
 
-<DemoPreview dir="demos/vben-vxe-table/tree" />
+[查看示例源码](../../demos/vben-vxe-table/tree/index.vue)
 
 ## 固定列
 
 固定列可选值为 `'left' | 'right' | '' | null`。
 
-<DemoPreview dir="demos/vben-vxe-table/fixed" />
+[查看示例源码](../../demos/vben-vxe-table/fixed/index.vue)
 
 ## 自定义单元格
 
@@ -144,7 +138,7 @@ vxeUI.renderer.add('CellLink', {
 });
 ```
 
-<DemoPreview dir="demos/vben-vxe-table/custom-cell" />
+[查看示例源码](../../demos/vben-vxe-table/custom-cell/index.vue)
 
 ## 搜索表单
 
@@ -231,19 +225,19 @@ useVbenVxeGrid({ gridOptions: {}, segmented: 'card', gridClass: '[--vben-grid-bo
 
 分段相关的高度变化（搜索表单显隐、表单收起/展开、模式或配置切换、校验提示）会自动触发 `grid.recalculate(true)` 重新计算表格布局；通栏分隔条的扩展宽度随 `gridClass` 内边距、全屏状态与断点变化自动重测。无需手动重算或重建表格。
 
-<DemoPreview dir="demos/vben-vxe-table/form" />
+[查看示例源码](../../demos/vben-vxe-table/form/index.vue)
 
 ## 单元格编辑
 
 通过设置 `editConfig.mode = 'cell'` 开启单元格编辑。
 
-<DemoPreview dir="demos/vben-vxe-table/edit-cell" />
+[查看示例源码](../../demos/vben-vxe-table/edit-cell/index.vue)
 
 ## 行编辑
 
 通过设置 `editConfig.mode = 'row'` 开启整行编辑。
 
-<DemoPreview dir="demos/vben-vxe-table/edit-row" />
+[查看示例源码](../../demos/vben-vxe-table/edit-row/index.vue)
 
 ## 虚拟滚动
 
@@ -251,7 +245,7 @@ useVbenVxeGrid({ gridOptions: {}, segmented: 'card', gridClass: '[--vben-grid-bo
 
 > 参考 [vxe-table 官方文档 - 虚拟滚动](https://vxetable.cn/v4/#/component/grid/scroll/vertical)
 
-<DemoPreview dir="demos/vben-vxe-table/virtual" />
+[查看示例源码](../../demos/vben-vxe-table/virtual/index.vue)
 
 ## API
 
@@ -314,6 +308,6 @@ const [Grid, gridApi] = useVbenVxeGrid({
 | toolbar-tools   | 工具栏右侧区域，位于内置工具按钮左侧 |
 | table-title     | 自定义表格标题                       |
 
-::: info 搜索表单插槽
+**搜索表单插槽**
 
 当启用了搜索表单时，所有以 `form-` 开头的具名插槽都会被转发给表单。:::

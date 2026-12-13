@@ -13,7 +13,6 @@ import { extendTailwindMerge } from 'tailwind-merge';
  *
  * 例如 cn('flex-col-center', 'hidden md:flex') 必须保留复合类，
  * 才能在 md 断点恢复 display:flex 时继续使用列方向和居中布局。
- * 登记规则见 docs/src/guide/project/tailwindcss.md。
  */
 const customUtilityClassGroups = {
   'flex-center': ['flex-center'],

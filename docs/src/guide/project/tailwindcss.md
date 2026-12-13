@@ -29,11 +29,9 @@
 
 应用和包统一复用 `@vben/vite-config`，并由该配置接入 `@tailwindcss/vite`。Tailwind 的扫描范围则统一在 `@vben/tailwind-config` 对应的 `internal/tailwind-config/src/theme.css` 中维护。
 
-::: tip 包使用 Tailwind CSS 的说明
+**包使用 Tailwind CSS 的说明**
 
 如果你是纯粹的 SDK 包，不需要使用 Tailwind CSS，则无需额外增加旧版 `tailwind.config.*` 文件。
-
-:::
 
 ## 自定义工具类与 `cn()`
 
@@ -62,13 +60,11 @@ cn('flex-col-center', 'hidden md:flex'); // 'flex-col-center hidden md:flex'
 
 后置原子类只覆盖它负责的属性，复合类继续提供剩余属性。这里的居中复合类在生成的 CSS 中排在对应原子类之前，因此 `hidden` 可以隐藏元素，而 `md:flex` 恢复显示后仍保留列方向和居中布局。不同变体或 `!important` 标记按 tailwind-merge 的作用范围分别处理。
 
-::: warning 保留复合类中的独立属性
+**保留复合类中的独立属性**
 
 不要把复合类直接加入 `display` 等原子分组，也不要将同一个类登记到多个组。tailwind-merge 按整个类删除，局部属性冲突不应导致对齐、方向等独立属性一并丢失。
 
 守卫测试 `packages/@core/base/shared/src/utils/__tests__/cn.test.ts` 会检查登记完整性、有效性和唯一性。
-
-:::
 
 ## Vue SFC 中的 `@apply`
 

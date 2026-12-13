@@ -1,7 +1,3 @@
----
-outline: deep
----
-
 # Zod 4 与 TanStack Form 迁移指南
 
 本次迁移将表单校验 schema 从 Zod 3 升级到 Zod 4，并将内部表单引擎从 vee-validate 替换为 TanStack Form。迁移目标是保持 Vben 业务 API 稳定，同时移除业务代码对具体表单引擎的耦合。
@@ -259,7 +255,7 @@ shadcn form primitive 使用 Vben 自有字段上下文，不再注入 vee 的 `
 
 验收标准：
 
-1. 受影响 package、应用、playground 和 docs 无 TypeScript 错误
+1. 受影响的共享包和应用 无 TypeScript 错误
 2. form-ui 与所有应用构建成功
 3. 单元、组件和集成测试全部通过
 4. 浏览器 smoke 流程无 `pageerror`、`console.error` 或未处理 Promise

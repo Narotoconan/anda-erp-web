@@ -1,20 +1,12 @@
----
-outline: deep
----
-
 # 工具
 
-::: tip 前言
+**前言**
 
 `@vben/utils` 是多个 `app` 共用的工具包。它通过重新导出（re-export）继承了 `@vben-core/shared` 的 `cache`、`color`、`utils` 三个子模块的全部能力，并在其上补充了 UI 等业务工具。
 
-:::
-
-::: tip
+**提示**
 
 `@vben/utils` 已在各 `app` 下统一引入，无需单独安装。`@vben-core/shared/constants` 子模块**未**被重新导出，其导出（如 `ELEMENT_ID_LAYOUT_SCROLL`）需直接从 `@vben-core/shared/constants` 引入。
-
-:::
 
 ## 日期
 

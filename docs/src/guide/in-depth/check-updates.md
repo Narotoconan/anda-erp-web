@@ -22,7 +22,7 @@ export const overridesPreferences = defineOverridesPreferences({
 
 检测到更新时，会弹出提示框，询问用户是否刷新页面：
 
-![check-updates](/guide/update-notice.png)
+![check-updates](../../public/guide/update-notice.png)
 
 ## 替换为其他检查更新方式
 
@@ -55,7 +55,7 @@ async function getVersionTag() {
 pnpm add version-polling
 ```
 
-以`apps/web-antd`项目为例，在项目入口文件`main.ts`或者`app.vue`添加以下代码
+以`apps/web-antdv-next`项目为例，在项目入口文件`main.ts`或者`app.vue`添加以下代码
 
 ```ts
 import { h } from 'vue';

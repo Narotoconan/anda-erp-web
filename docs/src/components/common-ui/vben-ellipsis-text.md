@@ -1,7 +1,3 @@
----
-outline: deep
----
-
 # Vben EllipsisText 省略文本
 
 `EllipsisText` 用于展示超长文本，支持省略、Tooltip 提示以及点击展开收起。
@@ -12,25 +8,25 @@ outline: deep
 
 通过默认插槽提供文本内容，`maxWidth` 用于限制文本区域宽度。
 
-<DemoPreview dir="demos/vben-ellipsis-text/line" />
+[查看示例源码](../../demos/vben-ellipsis-text/line/index.vue)
 
 ## 可折叠文本
 
 通过 `line` 设置折叠后的最大行数，通过 `expand` 开启点击展开与收起。
 
-<DemoPreview dir="demos/vben-ellipsis-text/expand" />
+[查看示例源码](../../demos/vben-ellipsis-text/expand/index.vue)
 
 ## 自定义提示浮层
 
 通过 `tooltip` 插槽自定义提示内容。
 
-<DemoPreview dir="demos/vben-ellipsis-text/tooltip" />
+[查看示例源码](../../demos/vben-ellipsis-text/tooltip/index.vue)
 
 ## 仅在省略时显示 Tooltip
 
 通过 `tooltip-when-ellipsis` 控制仅在文本被截断时显示 Tooltip。
 
-<DemoPreview dir="demos/vben-ellipsis-text/auto-display" />
+[查看示例源码](../../demos/vben-ellipsis-text/auto-display/index.vue)
 
 ## API
 

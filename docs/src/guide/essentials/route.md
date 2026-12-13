@@ -1,7 +1,3 @@
----
-outline: deep
----
-
 # 路由和菜单
 
 在项目中，框架提供了一套基础的路由系统，并**根据路由文件自动生成对应的菜单结构**。
@@ -10,44 +6,23 @@ outline: deep
 
 路由分为核心路由、静态路由和动态路由，核心路由是框架内置的路由，包含了根路由、登录路由、404路由等；静态路由是在项目启动时就已经确定的路由；动态路由一般是在用户登录后，根据用户的权限动态生成的路由。
 
-静态路由和动态路由都会走权限控制，可以通过配置路由的 `meta` 属性中的 `authority` 字段来控制权限，可以参考[路由权限控制](https://github.com/vbenjs/vue-vben-admin/blob/main/playground/src/router/routes/modules/demos.ts)。
+静态路由和动态路由都会走权限控制，可以通过配置路由的 `meta` 属性中的 `authority` 字段来控制权限，可以参考[路由权限控制](../in-depth/access.md)。
 
 ### 核心路由
 
-核心路由是框架内置的路由，包含了根路由、登录路由、404路由等，核心路由的配置在应用下 `src/router/routes/core` 目录下
+核心路由是框架内置的路由，包含了根路由、登录路由、404路由等，核心路由的配置在应用下 [core.ts](../../../../apps/web-antdv-next/src/router/routes/core.ts)
 
-::: tip
+**提示**
 
 核心路由主要用于框架的基础功能，因此不建议将业务相关的路由放在核心路由中，推荐将业务相关的路由放在静态路由或动态路由中。
 
-:::
-
 ### 静态路由
 
-静态路由的配置在应用下 `src/router/routes/index` 目录下，打开注释的文件内容:
-
-::: tip
-
-权限控制是通过路由的 `meta` 属性中的 `authority` 字段来控制的，如果你的页面项目不需要权限控制，可以不设置 `authority` 字段。
-
-:::
-
-```ts
-// 有需要可以自行打开注释，并创建文件夹
-// const externalRouteFiles = import.meta.glob('./external/**/*.ts', { eager: true }); // [!code --]
-const staticRouteFiles = import.meta.glob('./static/**/*.ts', { eager: true }); // [!code ++]
-/** 动态路由 */
-const dynamicRoutes: RouteRecordRaw[] = mergeRouteModules(dynamicRouteFiles);
-
-/** 外部路由列表，访问这些页面可以不需要Layout，可能用于内嵌在别的系统 */
-// const externalRoutes: RouteRecordRaw[] = mergeRouteModules(externalRouteFiles) // [!code --]
-const externalRoutes: RouteRecordRaw[] = []; // [!code --]
-const externalRoutes: RouteRecordRaw[] = mergeRouteModules(externalRouteFiles); // [!code ++]
-```
+[路由入口](../../../../apps/web-antdv-next/src/router/routes/index.ts) 默认将 `staticRoutes` 留空。需要静态路由时，在该文件定义 `staticRoutes` 或导入路由数组。业务页面通常按下文使用动态路由。
 
 ### 动态路由
 
-动态路由的配置在对应应用 `src/router/routes/modules` 目录下，这个目录下存放了所有的路由文件。每个文件的内容格式如下，与 Vue Router 的路由配置格式一致，以下为二级路由和多级路由的配置。
+动态路由的配置在对应应用 `src/router/routes/modules` 目录下，可参考当前[首页路由](../../../../apps/web-antdv-next/src/router/routes/modules/dashboard.ts)。下面的页面路径和翻译键用于说明结构，添加页面时需同步创建组件和[中英文文案](../in-depth/locale.md)。每个文件的内容格式如下，与 Vue Router 的路由配置格式一致，以下为二级路由和多级路由的配置。
 
 ## 路由定义
 
@@ -55,14 +30,12 @@ const externalRoutes: RouteRecordRaw[] = mergeRouteModules(externalRouteFiles); 
 
 ### 二级路由
 
-::: tip
+**提示**
 
 - 只有顶级路由的 `path` 需要以 `/` 开头；写在 `children` 中的子路由请使用相对路径片段，例如 `about`、`menu1`。
 - 当父级路由未显式配置 `redirect` 时，框架会自动补全到第一个子路由的重定向；这依赖子路由使用相对路径。
 
-:::
-
-::: details 二级路由示例代码
+**二级路由示例代码**
 
 ```ts
 import type { RouteRecordRaw } from 'vue-router';
@@ -101,18 +74,14 @@ const routes: RouteRecordRaw[] = [
 export default routes;
 ```
 
-:::
-
 ### 多级路由
 
-::: tip
+**提示**
 
 - 多级路由同样遵循“顶级绝对路径、子级相对路径”的组织方式，避免在 `children` 中重复写完整路径。
 - 如果没有特殊情况，父级路由的 `redirect` 属性，不需要指定，默认会指向第一个子路由。
 
-:::
-
-::: details 多级路由示例代码
+**多级路由示例代码**
 
 ```ts
 import type { RouteRecordRaw } from 'vue-router';
@@ -220,8 +189,6 @@ const routes: RouteRecordRaw[] = [
 export default routes;
 ```
 
-:::
-
 ## 新增页面
 
 新增一个页面，你只需要添加一个路由及对应的页面组件即可。
@@ -276,13 +243,13 @@ export default routes;
 
 ### 验证
 
-到这里页面已添加完成，访问 `http://localhost:5555/home/index` 出现对应的页面即可。
+到这里页面已添加完成，访问 `http://localhost:5999/home/index` 出现对应的页面即可。
 
 ## 路由配置
 
 路由配置项主要在对象路由的 `meta` 属性中，以下为常用的配置项：
 
-```ts {5-8}
+```ts
 const routes = [
   {
     name: 'Home',
@@ -295,7 +262,7 @@ const routes = [
 ];
 ```
 
-::: details 路由Meta配置类型定义
+**路由Meta配置类型定义**
 
 ```ts
 interface RouteMeta {
@@ -425,8 +392,6 @@ interface RouteMeta {
   title: string;
 }
 ```
-
-:::
 
 ### title
 

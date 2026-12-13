@@ -1,15 +1,13 @@
 # 图标
 
-::: tip 关于图标的管理
+**关于图标的管理**
 
 - 项目的图标主要由`@vben/icons`包提供，建议统一在该包内部管理，以便于统一管理和维护。
 - 如果你使用的是 `Vscode`，推荐安装 [Iconify IntelliSense](https://marketplace.visualstudio.com/items?itemName=antfu.iconify) 插件，可以方便的查找和使用图标。
 
-:::
-
 项目中有以下多种图标使用方式，可以根据实际情况选择使用：
 
-## Iconify 图标 <Badge text="推荐" type="tip"/>
+## Iconify 图标
 
 集成了 [iconify](https://github.com/iconify/iconify) 图标库
 
@@ -37,7 +35,7 @@ import { MdiKeyboardEsc } from '@vben/icons';
 </template>
 ```
 
-## Svg 图标 <Badge text="推荐" type="tip"/>
+## Svg 图标
 
 没有采用 Svg Sprite 的方式，而是直接引入 Svg 图标，
 

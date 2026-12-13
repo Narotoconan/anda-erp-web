@@ -1,22 +1,16 @@
----
-outline: deep
----
-
 # Vben Tiptap 富文本编辑器
 
 基于 [Tiptap](https://tiptap.dev/) 构建的富文本编辑器组件，支持丰富的文本格式化、图片插入、图片上传等功能。
 
 > 如果文档内没有参数说明，可以尝试在在线示例内寻找
 
-::: info 写在前面
+**写在前面**
 
 如果你觉得现有组件的封装不够理想，或者不完全符合你的需求，可以直接使用原生组件，亦或亲手封装一个适合的组件。框架提供的组件并非束缚，使用与否，完全取决于你的需求与自由。
 
-:::
-
 ## 基础用法
 
-<DemoPreview dir="demos/vben-tiptap/basic" />
+[查看示例源码](../../demos/vben-tiptap/basic/index.vue)
 
 ## 组件列表
 
@@ -133,7 +127,7 @@ interface ImageUploadOptions {
 
 ## 图片上传
 
-<DemoPreview dir="demos/vben-tiptap/image-upload" />
+[查看示例源码](../../demos/vben-tiptap/image-upload/index.vue)
 
 当配置 `imageUpload` 时，工具栏的图片按钮会变为下拉菜单，包含「本地上传」和「URL 插入」两个选项。
 
@@ -158,13 +152,11 @@ interface ImageUploadOptions {
 - `maxSize` - 最大文件大小限制（字节）
 - 校验失败时会触发 `onUploadError` 回调或默认 alert 提示
 
-::: warning 注意事项
+**注意事项**
 
 - 仅支持单张图片上传，多图拖拽/粘贴时会提示并仅处理第一张
 - 上传中不要保存编辑器内容（`getHTML()`），因为此时图片 URL 为临时 blob URL
 - 自定义 `extensions` 时，图片上传功能将不显示（因为可能缺少 uploadImage 命令）
-
-:::
 
 ## 自定义扩展
 
@@ -188,12 +180,10 @@ const extensions = [
 </template>
 ```
 
-::: warning 自定义扩展注意事项
+**自定义扩展注意事项**
 
 使用自定义 `extensions` 时：
 
 - 默认扩展配置将不会生效
 - 图片上传功能不可用（工具栏不显示上传选项）
 - 需自行配置所需的编辑器功能
-
-:::

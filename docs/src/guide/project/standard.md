@@ -1,6 +1,6 @@
 # 规范
 
-::: tip 贡献代码
+**贡献代码**
 
 - 如果你想向项目贡献代码，请确保你的代码符合项目的代码规范。
 - 如果你使用的是 `vscode`，需要安装以下插件：
@@ -8,8 +8,6 @@
   - [Oxc](https://marketplace.visualstudio.com/items?itemName=oxc.oxc-vscode) - Oxlint / Oxfmt 集成
   - [Code Spell Checker](https://marketplace.visualstudio.com/items?itemName=streetsidesoftware.code-spell-checker) - 单词语法检查
   - [Stylelint](https://marketplace.visualstudio.com/items?itemName=stylelint.vscode-stylelint) - CSS 格式检查
-
-:::
 
 ## 作用
 
@@ -135,20 +133,20 @@ CommitLint 配置文件为 `.commitlintrc.js`，其核心配置放在 `internal/
 
 如果你想关闭 Git 提交规范检查，有两种方式：
 
-::: code-group
+**临时关闭**
 
-```bash [临时关闭]
+```bash
 git commit -m 'feat: add home page' --no-verify
 ```
 
-```yaml [长期关闭]
+**长期关闭**
+
+```yaml
 commit-msg:
   commands:
     # commitlint:
     #   run: pnpm exec commitlint --edit $1
 ```
-
-:::
 
 如果修改了 `lefthook.yml`，请重新执行：
 

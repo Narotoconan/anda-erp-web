@@ -1,27 +1,19 @@
----
-outline: deep
----
-
 # 状态管理
 
-::: tip
+**提示**
 
 `@vben/stores` 已在各 `app` 下统一引入，无需单独安装。包内同时重新导出了 `pinia` 的 `defineStore` 与 `storeToRefs`，业务侧可统一从 `@vben/stores` 引入。
-
-:::
 
 ## 用户信息 Store
 
 `useUserStore`，store id 为 `core-user`，封装用户信息与角色。
 
-::: details UserState 状态定义
+**UserState 状态定义**
 
 | 字段        | 默认值 | 说明     |
 | ----------- | ------ | -------- |
 | `userInfo`  | `null` | 用户信息 |
 | `userRoles` | `[]`   | 用户角色 |
-
-:::
 
 ### 设置用户信息
 
@@ -70,7 +62,7 @@ const { userInfo, userRoles } = storeToRefs(userStore);
 
 `useTimezoneStore`，store id 为 `core-timezone`，采用 setup store 风格封装时区状态。
 
-::: details 暴露的状态与方法
+**暴露的状态与方法**
 
 | 名称 | 说明 |
 | --- | --- |
@@ -78,8 +70,6 @@ const { userInfo, userRoles } = storeToRefs(userStore);
 | `setTimezone(timezone)` | 设置时区，并同步到 dayjs 默认时区 |
 | `getTimezoneOptions()` | 获取时区选项列表，默认来自 `DEFAULT_TIME_ZONE_OPTIONS` |
 | `$reset()` | 重置时区到 `getCurrentTimezone()` |
-
-:::
 
 ### 设置时区
 
@@ -154,7 +144,7 @@ persist: {
 
 `useDictStore`，store id 为 `core-dict`，采用 setup store 风格封装字典缓存。业务侧通过 `setDictHandler` 注入取数方法，store 本身不依赖任何后端接口。
 
-::: details 暴露的状态与方法
+**暴露的状态与方法**
 
 | 名称                        | 说明                                    |
 | --------------------------- | --------------------------------------- |
@@ -167,8 +157,6 @@ persist: {
 | `loadAllDicts(force?)`      | 全量预加载，支持版本校验                |
 | `refreshDict(code?)`        | 清除某个或全部字典缓存                  |
 | `$reset()`                  | 清空缓存与进行中的请求                  |
-
-:::
 
 ### 注入自定义字典处理器
 
@@ -228,7 +216,7 @@ store.getDictLabel('user_gender', 1); // '男'
 }
 ```
 
-> `CellDict` 属于应用层渲染器，不在 `@vben/stores` 内；playground 已提供示例实现。
+> `CellDict` 属于应用层渲染器，不在 `@vben/stores` 内。
 
 ### 在表单中使用
 

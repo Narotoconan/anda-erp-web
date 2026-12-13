@@ -1,60 +1,52 @@
----
-outline: deep
----
-
 # Vben Modal 模态框
 
 框架提供的模态框组件，支持`拖拽`、`全屏`、`自动高度`、`loading`等功能。
 
 > 如果文档内没有参数说明，可以尝试在在线示例内寻找
 
-::: info 写在前面
+**写在前面**
 
 如果你觉得现有组件的封装不够理想，或者不完全符合你的需求，大可以直接使用原生组件，亦或亲手封装一个适合的组件。框架提供的组件并非束缚，使用与否，完全取决于你的需求与自由。
 
-:::
-
-::: tip README
+**README**
 
 下方示例代码中的，存在一些国际化、主题色未适配问题，这些问题只在文档内会出现，实际使用并不会有这些问题，可忽略，不必纠结。
-
-:::
 
 ## 基础用法
 
 使用 `useVbenModal` 创建最基础的模态框。
 
-<DemoPreview dir="demos/vben-modal/basic" />
+[查看示例源码](../../demos/vben-modal/basic/index.vue)
 
 ## 组件抽离
 
 Modal 内的内容一般业务中，会比较复杂，所以我们可以将 modal 内的内容抽离出来，也方便复用。通过 `connectedComponent` 参数，可以将内外组件进行连接，而不用其他任何操作。
 
-<DemoPreview dir="demos/vben-modal/extra" />
+[查看示例源码](../../demos/vben-modal/extra/index.vue) · [modal.vue](../../demos/vben-modal/extra/modal.vue)
 
 ## 开启拖拽
 
 通过 `draggable` 参数，可开启拖拽功能。若需要拖动范围超出可视区，可设置 `overflow: true`（需已开启 `draggable`）。
 
-<DemoPreview dir="demos/vben-modal/draggable" />
+[查看示例源码](../../demos/vben-modal/draggable/index.vue) · [modal.vue](../../demos/vben-modal/draggable/modal.vue)
 
 ## 自动计算高度
 
 弹窗会自动计算内容高度，超过一定高度会出现滚动条，同时结合 `loading` 效果以及使用 `prepend-footer` 插槽。
 
-<DemoPreview dir="demos/vben-modal/auto-height" />
+[查看示例源码](../../demos/vben-modal/auto-height/index.vue) · [modal.vue](../../demos/vben-modal/auto-height/modal.vue)
 
 ## 使用 Api
 
 通过 `modalApi` 可以调用 modal 的方法以及使用 `setState` 更新 modal 的状态。
 
-<DemoPreview dir="demos/vben-modal/dynamic" />
+[查看示例源码](../../demos/vben-modal/dynamic/index.vue) · [modal.vue](../../demos/vben-modal/dynamic/modal.vue)
 
 ## 数据共享
 
 如果你使用了 `connectedComponent` 参数，那么内外组件会共享数据，比如一些表单回填等操作。可以用 `modalApi` 来获取数据和设置数据，配合 `onOpenChange`，可以满足大部分的需求。
 
-<DemoPreview dir="demos/vben-modal/shared-data" />
+[查看示例源码](../../demos/vben-modal/shared-data/index.vue) · [modal.vue](../../demos/vben-modal/shared-data/modal.vue)
 
 ### 数据类型约束
 
@@ -86,15 +78,13 @@ export const useEditModal = createVbenModal<EditData>();
 - `slide`（默认）：从顶部向下滑动进入/退出
 - `scale`：缩放淡入/淡出效果
 
-<DemoPreview dir="demos/vben-modal/animation-type" />
+[查看示例源码](../../demos/vben-modal/animation-type/index.vue)
 
-::: info 注意
+**注意**
 
 - `VbenModal` 组件对与参数的处理优先级是 `slot` > `props` > `state`(通过api更新的状态以及useVbenModal参数)。如果你已经传入了 `slot` 或者 `props`，那么 `setState` 将不会生效，这种情况下你可以通过 `slot` 或者 `props` 来更新状态。
 - 如果你使用到了 `connectedComponent` 参数，那么会存在 2 个`useVbenModal`, 此时，如果同时设置了相同的参数，那么以内部为准（也就是没有设置 connectedComponent 的代码）。比如 同时设置了 `onConfirm`，那么以内部的 `onConfirm` 为准。`onOpenChange`事件除外，内外都会触发。另外，如果设置了`destroyOnClose`，内部Modal及其子组件会在被关闭后<b>完全销毁</b>。
 - 如果弹窗的默认行为不符合你的预期，可以在对应应用的 `apps/<app>/src/bootstrap.ts` 中修改 `setDefaultModalProps` 的参数来设置默认属性，例如默认隐藏全屏按钮、修改默认 `zIndex` 等。
-
-:::
 
 ## API
 
@@ -148,11 +138,9 @@ const [Modal, modalApi] = useVbenModal({
 | animationType | 动画类型 | `'slide' \| 'scale'` | `'slide'` |
 | submitting | 标记为提交中，锁定弹窗当前状态 | `boolean` | `false` |
 
-::: info appendToMain
+**appendToMain**
 
 `appendToMain`可以指定将弹窗挂载到内容区域，打开这种弹窗时，内容区域以外的部分（标签栏、导航菜单等等）不会被遮挡。默认情况下，弹窗会挂载到body上。但是：挂载到内容区域时，作为页面根容器的`Page`组件，需要设置`auto-content-height`属性，以便弹窗能够正确计算高度。
-
-:::
 
 ### Event
 
@@ -191,8 +179,6 @@ const [Modal, modalApi] = useVbenModal({
 | lock | 将弹窗标记为提交中，锁定当前状态 | `(isLock:boolean)=>modalApi` | >5.5.2 |
 | unlock | lock方法的反操作，解除弹窗的锁定状态，也是lock(false)的别名 | `()=>modalApi` | >5.5.3 |
 
-::: info lock
+**lock**
 
 `lock`方法用于锁定当前弹窗的状态，一般用于提交数据的过程中防止用户重复提交或者弹窗被意外关闭、表单数据被改变等等。当处于锁定状态时，弹窗的确认按钮会变为loading状态，同时禁用取消按钮和关闭按钮、禁止ESC或者点击遮罩等方式关闭弹窗、开启弹窗的spinner动画以遮挡弹窗内容。调用`close`方法关闭处于锁定状态的弹窗时，会自动解锁。要主动解除这种状态，可以调用`unlock`方法或者再次调用lock方法并传入false参数。
-
-:::

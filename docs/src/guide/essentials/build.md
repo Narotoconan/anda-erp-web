@@ -1,11 +1,5 @@
 # 构建与部署
 
-::: tip 前言
-
-由于是展示项目，所以打包后相对较大，如果项目中没有用到的插件，可以删除对应的文件或者路由，不引用即可，没有引用就不会打包。
-
-:::
-
 ## 构建
 
 项目开发完成之后，执行以下命令进行构建：
@@ -16,7 +10,7 @@
 pnpm build
 ```
 
-构建打包成功之后，会在根目录生成对应的应用下的 `dist` 文件夹，里面就是构建打包好的文件，例如: `apps/web-antd/dist/`
+构建打包成功之后，会在根目录生成对应的应用下的 `dist` 文件夹，里面就是构建打包好的文件，例如: `apps/web-antdv-next/dist/`
 
 ## 预览
 
@@ -30,7 +24,7 @@ pnpm build
 pnpm preview
 ```
 
-等待构建成功后，访问 `http://localhost:4173` 即可查看效果。
+访问终端输出的预览地址。
 
 - 本地服务器预览
 
@@ -43,7 +37,7 @@ npm i -g live-server
 然后在 `dist` 目录下执行 `live-server` 命令，即可在本地查看效果。
 
 ```bash
-cd apps/web-antd/dist
+cd apps/web-antdv-next/dist
 # 本地预览，默认端口8080
 live-server
 # 指定端口
@@ -76,13 +70,11 @@ VITE_COMPRESS=brotli
 VITE_COMPRESS=gzip,brotli
 ```
 
-::: tip 提示
+**提示**
 
 `gzip` 和 `brotli` 都需要安装特定模块才能使用。
 
-:::
-
-::: details gzip 与 brotli 在 nginx 内的配置
+**gzip 与 brotli 在 nginx 内的配置**
 
 ```bash
 http {
@@ -113,8 +105,6 @@ http {
 }
 ```
 
-:::
-
 ## 构建分析
 
 如果你的构建文件很大，可以通过项目内置 [rollup-plugin-analyzer](https://github.com/doesdev/rollup-plugin-analyzer) 插件进行代码体积分析，从而优化你的代码。只需要在`根目录`下执行以下命令：
@@ -125,7 +115,7 @@ pnpm run build:analyze
 
 运行之后，在自动打开的页面可以看到具体的体积分布，以分析哪些依赖有问题。
 
-![Build analysis report](/guide/report.png)
+![Build analysis report](../../public/guide/report.png)
 
 ## 部署
 
@@ -177,7 +167,7 @@ VITE_ROUTER_HISTORY=hash
 
 #### 部署到根目录
 
-```bash {5}
+```bash
 server {
   listen 80;
   location / {
@@ -197,7 +187,7 @@ VITE_BASE = /sub/
 
 - 然后在 nginx 配置文件中配置
 
-```bash {8}
+```bash
 server {
     listen       80;
     server_name  localhost;
@@ -222,7 +212,7 @@ VITE_GLOB_API_URL=/api
 
 2. 在 nginx 配置请求转发到后台
 
-```bash {10-11}
+```bash
 server {
   listen       8080;
   server_name  localhost;

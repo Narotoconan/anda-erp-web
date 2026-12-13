@@ -4,13 +4,7 @@
 
 ## 用法
 
-### 添加依赖
-
-```bash
-# 进入目标应用目录，例如 apps/xxxx-app
-# cd apps/xxxx-app
-pnpm add @vben/utils
-```
+当前应用已通过工作区引用此包，可直接导入。
 
 ### 使用
 
