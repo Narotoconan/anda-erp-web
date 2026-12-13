@@ -12,8 +12,8 @@ import { markRaw, reactive, readonly, watch } from 'vue';
 
 import { MemoryStorageDriver, StorageManager } from '@vben-core/shared/cache';
 import {
+  diffStrict,
   isMacOs,
-  merge,
   mergeWithArrayOverride,
 } from '@vben-core/shared/utils';
 
@@ -29,6 +29,7 @@ import { updateCSSVariables } from './update-css-variables';
 const STORAGE_KEYS = {
   CUSTOM: 'preferences-custom',
   MAIN: 'preferences',
+  OVERRIDES: 'preferences-overrides',
   LOCALE: 'preferences-locale',
   THEME: 'preferences-theme',
 } as const;
@@ -129,13 +130,26 @@ class PreferenceManager {
     this.cache = new StorageManager({ prefix: namespace });
 
     // 合并初始偏好设置：前面的对象优先，后面的对象仅补齐缺失字段
-    this.initialPreferences = merge({}, overrides, defaultPreferences);
+    this.initialPreferences = mergeWithArrayOverride(
+      {},
+      overrides,
+      defaultPreferences,
+    );
     this.customPreferencesExtension = extension ?? null;
     this.initialCustomPreferences = this.resolveCustomPreferencesDefaults(
       this.customPreferencesExtension,
     );
 
-    // 加载缓存的偏好设置，并仅用缓存补齐初始化配置中未显式设置的字段
+    // 旧缓存包含完整偏好。首次应用项目覆盖项，之后只同步项目默认值的变化。
+    const previous = await this.cache.getItem<DeepPartial<Preferences>>(
+      STORAGE_KEYS.OVERRIDES,
+    );
+    const changedDefaults = previous
+      ? diffStrict(
+          mergeWithArrayOverride({}, previous, defaultPreferences),
+          this.initialPreferences,
+        )
+      : overrides;
     const cachedPreferences = (await this.loadFromCache()) || {};
     // 修复历史脏数据：早期版本用 defu(merge) 合并数组，导致 widget.order
     // 在每次 updatePreferences 时被 concat 追加，膨胀到几十/上百条重复 key。
@@ -143,7 +157,8 @@ class PreferenceManager {
     this.sanitizeCachedArray(cachedPreferences, 'widget', 'order');
     const mergedPreference = mergeWithArrayOverride(
       {},
-      cachedPreferences, // 用户缓存的设置优先
+      changedDefaults,
+      cachedPreferences, // 项目未调整的字段保留用户选择
       this.initialPreferences, // 初始设置仅补齐缺失字段
     );
 
@@ -158,7 +173,7 @@ class PreferenceManager {
         this.initialCustomPreferences,
       ),
     );
-    await this.saveToCache();
+    await this.saveToCache(overrides ?? {});
 
     // 设置监听器
     this.setupWatcher();
@@ -434,11 +449,14 @@ class PreferenceManager {
   /**
    * 保存偏好设置到缓存
    */
-  private async saveToCache() {
+  private async saveToCache(overrides?: DeepPartial<Preferences>) {
     try {
       await this.cache.setItem(STORAGE_KEYS.MAIN, this.state);
       await this.cache.setItem(STORAGE_KEYS.LOCALE, this.state.app.locale);
       await this.cache.setItem(STORAGE_KEYS.THEME, this.state.theme.mode);
+      if (overrides) {
+        await this.cache.setItem(STORAGE_KEYS.OVERRIDES, overrides);
+      }
 
       if (this.customPreferencesExtension) {
         await this.cache.setItem(STORAGE_KEYS.CUSTOM, {

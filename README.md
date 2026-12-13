@@ -15,7 +15,7 @@ pnpm dev:antdv-next
 
 开发服务器把 `/api` 原样转发至 `http://localhost:5150`，可在 `apps/web-antdv-next/vite.config.ts` 修改目标地址。生产环境需由网关转发同源的 `/api`。
 
-当前保留 Vben 登录和权限逻辑，尚未适配 Anda ERP 的令牌、用户信息和权限接口。Mock 服务不随应用启动。
+启动后端后，使用已分配的 Anda ERP 账号登录。前端通过 `/api/auth/login` 获取令牌，再通过 `/api/auth/current` 加载当前账号与角色。Mock 服务不随应用启动。
 
 ## 开发入口
 

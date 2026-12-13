@@ -1,6 +1,6 @@
 # 登录
 
-[登录页](../../../../apps/web-antdv-next/src/views/_core/authentication/login.vue) 当前显示账号密码和滑块验证。提交后由 [authLogin](../../../../apps/web-antdv-next/src/store/auth.ts) 调用[认证接口](../../../../apps/web-antdv-next/src/api/core/auth.ts)。下文描述 Vben 模板约定，尚未对接 Anda ERP。后端返回的 `data.token` 需映射为模板使用的 `accessToken`，并核对用户信息、角色和权限码来源。
+[登录页](../../../../apps/web-antdv-next/src/views/_core/authentication/login.vue) 使用用户名和密码。提交后由 [authLogin](../../../../apps/web-antdv-next/src/store/auth.ts) 调用[认证接口](../../../../apps/web-antdv-next/src/api/core/auth.ts)。当前仅开放账号密码登录。下文的组件参数包含框架可选功能，未启用注册、忘记密码或第三方登录。
 
 ## 登录页面调整
 
@@ -110,81 +110,9 @@
 
 ## 接口对接流程
 
-这里将会快速的介绍如何快速对接自己的后端。
+1. 表单只提交用户名和密码。用户名去除首尾空白，密码原样传入 `POST /api/auth/login`。失败时保留用户名、清空密码。
+2. 使用返回的 `data.token` 作为 Bearer 令牌请求 [当前账号](../../../../apps/web-antdv-next/src/api/core/user.ts)。确认身份后才持久化令牌，将 `id`、`nickname` 和 `role` 转换成 Vben 使用的 `userId`、`realName` 和 `roles`。
+3. [路由守卫](../../../../apps/web-antdv-next/src/router/guard.ts) 根据角色生成菜单，默认进入首页，若登录前访问了受保护页面则返回原页面。刷新浏览器时重新查询当前账号。
+4. 后端未提供退出、刷新令牌或权限码接口。退出时在本地清空会话及动态路由。账号失效后重新登录，不重放写操作。
 
-### 前置条件
-
-- 首先文档用的后端服务，接口返回的格式统一如下：
-
-```ts
-interface HttpResponse<T = any> {
-  /**
-   * 0 表示成功 其他表示失败
-   * 0 means success, others means fail
-   */
-  code: number;
-  data: T;
-  message: string;
-}
-```
-
-如果你不符合这个格式，你需要先阅读 [服务端交互](../essentials/server.md) 文档，改造你的`request.ts`配置。
-
-- 开发服务器已配置 `/api` 代理，参见[请求封装](../essentials/server.md)。
-
-### 登录接口
-
-下列示例对应模板使用的三类数据，可按后端契约合并或调整请求。
-
-- 登录接口
-
-接口地址可在应用下的 `src/api/core/auth` 内修改，以下为默认接口地址：
-
-```ts
-/**
- * 登录
- */
-export async function loginApi(data: AuthApi.LoginParams) {
-  return requestClient.post<AuthApi.LoginResult>('/auth/login', data);
-}
-
-/** 只需要保证登录接口返回值有 `accessToken` 字段即可 */
-export interface LoginResult {
-  accessToken: string;
-}
-```
-
-- 获取用户信息接口
-
-接口地址可在应用下的 `src/api/core/user` 内修改，以下为默认接口地址：
-
-```ts
-export async function getUserInfoApi() {
-  return requestClient.get<UserInfo>('/user/info');
-}
-
-/** 只需要保证登录接口返回值有以下字段即可，多的字段可以自行使用 */
-export interface UserInfo {
-  roles: string[];
-  realName: string;
-}
-```
-
-- 获取权限码 (可选)
-
-这个接口用于获取用户的权限码，权限码是用于控制用户的权限的，接口地址可在应用下的 `src/api/core/auth` 内修改，以下为默认接口地址：
-
-```ts
-export async function getAccessCodesApi() {
-  return requestClient.get<string[]>('/auth/codes');
-}
-```
-
-如果你不需要这个权限，你只需要把代码改为返回一个空数组即可。
-
-```ts
-export async function getAccessCodesApi() {
-  // 这里返回一个空数组即可
-  return [];
-}
-```
+更多细节见[请求封装](../essentials/server.md)和[权限](access.md)。

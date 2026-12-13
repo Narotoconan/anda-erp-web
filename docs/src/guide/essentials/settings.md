@@ -130,7 +130,7 @@ import { defineOverridesPreferences } from '@vben/preferences';
 /**
  * @description 项目配置文件
  * 只需要覆盖项目中的一部分配置，不需要的配置不用覆盖，会自动使用默认配置
- * !!! 更改配置后请清空缓存，否则可能不生效
+ * 修改应用默认值后刷新页面，未调整的字段保留用户偏好。
  */
 export const overridesPreferences = defineOverridesPreferences({
   // overrides
@@ -290,4 +290,4 @@ updateCustomPreferences<ProjectPreferencesExtension>({
 
 - `overridesPreferences`方法只需要覆盖项目中的一部分配置，不需要的配置不用覆盖，会自动使用默认配置。
 - 任何配置项都可以覆盖，只需要在`overridesPreferences`方法内覆盖即可，不要修改默认配置文件。
-- 更改配置后请清空缓存，否则可能不生效。
+- 应用启动时首次同步覆盖项，此后仅同步已改变的默认值。刷新页面即可生效，未调整的字段保留用户偏好。

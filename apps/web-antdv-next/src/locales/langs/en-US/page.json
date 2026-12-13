@@ -5,7 +5,14 @@
     "codeLogin": "Code Login",
     "qrcodeLogin": "Qr Code Login",
     "forgetPassword": "Forget Password",
-    "profile": "Profile"
+    "profile": "Profile",
+    "nickname": "Nickname",
+    "role": "Role",
+    "roles": {
+      "super_admin": "Super administrator",
+      "admin": "Administrator",
+      "user": "User"
+    }
   },
   "dashboard": {
     "title": "Home"

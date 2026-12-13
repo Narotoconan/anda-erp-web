@@ -29,7 +29,13 @@ const router = createRouter({
   // strict: true,
 });
 
-const resetRoutes = () => resetStaticRoutes(router, routes);
+function resetRoutes() {
+  // generateAccessible 会修改根路由的 children，切换账号时也要清掉这些记录。
+  const root = routes.find((route) => route.name === 'Root');
+  if (root) root.children = [];
+  resetStaticRoutes(router, routes);
+  if (root) router.addRoute(root);
+}
 
 // 创建路由守卫
 createRouterGuard(router);

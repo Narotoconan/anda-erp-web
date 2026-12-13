@@ -1,10 +1,28 @@
-import type { UserInfo } from '@vben/types';
+import { preferences } from '@vben/preferences';
 
 import { requestClient } from '#/api/request';
 
-/**
- * 获取用户信息
- */
-export async function getUserInfoApi() {
-  return requestClient.get<UserInfo>('/user/info');
+interface CurrentUser {
+  created_at: string;
+  id: string;
+  nickname: string;
+  role: 'admin' | 'super_admin' | 'user';
+  status: 'disabled' | 'enabled';
+  updated_at: string;
+  username: string;
+}
+
+/** 首次登录时用临时令牌确认身份，成功后才持久化会话。 */
+export async function getUserInfoApi(token: string) {
+  const user = await requestClient.get<CurrentUser>('/auth/current', {
+    headers: { Authorization: `Bearer ${token}` },
+  });
+
+  return {
+    ...user,
+    avatar: preferences.app.defaultAvatar,
+    realName: user.nickname || user.username,
+    roles: [user.role],
+    userId: user.id,
+  };
 }

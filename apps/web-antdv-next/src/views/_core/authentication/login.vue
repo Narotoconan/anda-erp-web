@@ -1,9 +1,9 @@
 <script lang="ts" setup>
 import type { VbenFormSchema } from '@vben/common-ui';
 
-import { computed, markRaw } from 'vue';
+import { computed, useTemplateRef } from 'vue';
 
-import { AuthenticationLogin, SliderCaptcha, z } from '@vben/common-ui';
+import { AuthenticationLogin, z } from '@vben/common-ui';
 import { $t } from '@vben/locales';
 
 import { useAuthStore } from '#/store';
@@ -11,6 +11,20 @@ import { useAuthStore } from '#/store';
 defineOptions({ name: 'Login' });
 
 const authStore = useAuthStore();
+const loginForm = useTemplateRef('loginForm');
+
+async function handleSubmit(values: Record<string, string>) {
+  if (!values.username || !values.password || authStore.loginLoading) return;
+  try {
+    await authStore.authLogin({
+      username: values.username,
+      password: values.password,
+    });
+  } catch {
+    // 请求拦截器已显示错误，保留用户名供重试。
+    await loginForm.value?.getFormApi().setFieldValue('password', '');
+  }
+}
 
 const formSchema = computed((): VbenFormSchema[] => {
   return [
@@ -21,7 +35,10 @@ const formSchema = computed((): VbenFormSchema[] => {
       },
       fieldName: 'username',
       label: $t('authentication.username'),
-      rules: z.string().min(1, { message: $t('authentication.usernameTip') }),
+      rules: z
+        .string()
+        .trim()
+        .min(1, { message: $t('authentication.usernameTip') }),
     },
     {
       component: 'VbenInputPassword',
@@ -32,19 +49,13 @@ const formSchema = computed((): VbenFormSchema[] => {
       label: $t('authentication.password'),
       rules: z.string().min(1, { message: $t('authentication.passwordTip') }),
     },
-    {
-      component: markRaw(SliderCaptcha),
-      fieldName: 'captcha',
-      rules: z.boolean().refine((value) => value, {
-        message: $t('authentication.verifyRequiredTip'),
-      }),
-    },
   ];
 });
 </script>
 
 <template>
   <AuthenticationLogin
+    ref="loginForm"
     :form-schema="formSchema"
     :loading="authStore.loginLoading"
     :show-code-login="false"
@@ -52,6 +63,6 @@ const formSchema = computed((): VbenFormSchema[] => {
     :show-qrcode-login="false"
     :show-register="false"
     :show-third-party-login="false"
-    @submit="authStore.authLogin"
+    @submit="handleSubmit"
   />
 </template>

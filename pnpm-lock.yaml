@@ -180,9 +180,6 @@ catalogs:
     class-variance-authority:
       specifier: ^0.7.1
       version: 0.7.1
-    commitlint-plugin-function-rules:
-      specifier: ^5.0.1
-      version: 5.0.1
     consola:
       specifier: ^3.4.2
       version: 3.4.2
@@ -628,12 +625,6 @@ importers:
       '@commitlint/config-conventional':
         specifier: 'catalog:'
         version: 21.2.4
-      '@vben/node-utils':
-        specifier: workspace:*
-        version: link:../../node-utils
-      commitlint-plugin-function-rules:
-        specifier: 'catalog:'
-        version: 5.0.1(@commitlint/lint@21.2.4)
       cz-git:
         specifier: 'catalog:'
         version: 1.14.0
@@ -6176,12 +6167,6 @@ packages:
   comment-parser@1.4.7:
     resolution: {integrity: sha512-0h+uSNtQGW3D98eQt3jJ8L06Fves8hncB4V/PKdw/Qb8Hnk19VaKuTr55UNRYiSoVa7WwrFls+rh3ux9agmkeQ==}
     engines: {node: '>= 12.0.0'}
-
-  commitlint-plugin-function-rules@5.0.1:
-    resolution: {integrity: sha512-AC8fH83A+soNq9VKTlLptkbg8Zpfx88ng9hKzdiJ0N+GoYgWTWNt6yFA3zEZ0qy3ekQ4Paf1slkaH1UKWRLUvg==}
-    engines: {node: '>=22'}
-    peerDependencies:
-      '@commitlint/lint': '>=19 <22'
 
   common-tags@1.8.2:
     resolution: {integrity: sha512-gk/Z852D2Wtb//0I+kRFNKKE9dIIVirjoqPoA1wJU+XePVXZfGeBpk45+A1rKO4Q43prqWBNY/MiIeRLbPWUaA==}
@@ -14627,10 +14612,6 @@ snapshots:
       esprima: 4.0.1
 
   comment-parser@1.4.7: {}
-
-  commitlint-plugin-function-rules@5.0.1(@commitlint/lint@21.2.4):
-    dependencies:
-      '@commitlint/lint': 21.2.4
 
   common-tags@1.8.2: {}
 

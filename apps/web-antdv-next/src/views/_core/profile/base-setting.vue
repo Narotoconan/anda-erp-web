@@ -1,65 +1,23 @@
 <script setup lang="ts">
-import type { BasicOption } from '@vben/types';
+import { useUserStore } from '@vben/stores';
 
-import type { VbenFormSchema } from '#/adapter/form';
+import { Descriptions, DescriptionsItem } from 'antdv-next';
 
-import { computed, onMounted, ref } from 'vue';
+import { $t } from '#/locales';
 
-import { ProfileBaseSetting } from '@vben/common-ui';
-
-import { getUserInfoApi } from '#/api';
-
-const profileBaseSettingRef = ref();
-
-const MOCK_ROLES_OPTIONS: BasicOption[] = [
-  {
-    label: '管理员',
-    value: 'super',
-  },
-  {
-    label: '用户',
-    value: 'user',
-  },
-  {
-    label: '测试',
-    value: 'test',
-  },
-];
-
-const formSchema = computed((): VbenFormSchema[] => {
-  return [
-    {
-      fieldName: 'realName',
-      component: 'Input',
-      label: '姓名',
-    },
-    {
-      fieldName: 'username',
-      component: 'Input',
-      label: '用户名',
-    },
-    {
-      fieldName: 'roles',
-      component: 'Select',
-      componentProps: {
-        mode: 'tags',
-        options: MOCK_ROLES_OPTIONS,
-      },
-      label: '角色',
-    },
-    {
-      fieldName: 'introduction',
-      component: 'Textarea',
-      label: '个人简介',
-    },
-  ];
-});
-
-onMounted(async () => {
-  const data = await getUserInfoApi();
-  profileBaseSettingRef.value.getFormApi().setValues(data);
-});
+const userStore = useUserStore();
 </script>
+
 <template>
-  <ProfileBaseSetting ref="profileBaseSettingRef" :form-schema="formSchema" />
+  <Descriptions v-if="userStore.userInfo" :column="1">
+    <DescriptionsItem :label="$t('page.auth.nickname')">
+      {{ userStore.userInfo.realName }}
+    </DescriptionsItem>
+    <DescriptionsItem :label="$t('authentication.username')">
+      {{ userStore.userInfo.username }}
+    </DescriptionsItem>
+    <DescriptionsItem :label="$t('page.auth.role')">
+      {{ $t(`page.auth.roles.${userStore.userInfo.role}`) }}
+    </DescriptionsItem>
+  </Descriptions>
 </template>

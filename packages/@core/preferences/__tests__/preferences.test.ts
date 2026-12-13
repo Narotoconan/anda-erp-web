@@ -1,4 +1,4 @@
-import type { PreferencesExtension } from '../src/types';
+import type { InitialOptions, PreferencesExtension } from '../src/types';
 
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -100,6 +100,74 @@ describe('preferences', () => {
       warnSpy.mockRestore();
       vi.useRealTimers();
     }
+  });
+
+  it('replaces the default widget order on initialization and reset', async () => {
+    const order = defaultPreferences.widget.order.slice(1);
+    await preferenceManager.initPreferences({
+      namespace: 'testNamespace',
+      overrides: { widget: { order } },
+    });
+    expect(preferenceManager.getPreferences().widget.order).toEqual(order);
+
+    preferenceManager.updatePreferences({ widget: { order: ['refresh'] } });
+    await preferenceManager.resetPreferences();
+    expect(preferenceManager.getPreferences().widget.order).toEqual(order);
+  });
+
+  it('applies changed defaults once without losing unrelated cached choices', async () => {
+    const namespace = 'existing';
+    const cache = new Map<string, string>();
+    cache.set(
+      'existing-preferences',
+      JSON.stringify({
+        value: {
+          app: { locale: 'en-US' },
+          theme: { mode: 'dark', builtinType: 'default' },
+          sidebar: { width: 224 },
+          widget: { order: ['refresh', 'preferences'] },
+        },
+      }),
+    );
+    localStorageMock.getItem.mockImplementation(
+      (key) => cache.get(key) ?? null,
+    );
+    localStorageMock.setItem.mockImplementation(
+      (key: string, value: string) => {
+        cache.set(key, value);
+      },
+    );
+
+    const overrides: InitialOptions['overrides'] = {
+      sidebar: { width: 240 },
+      theme: { mode: 'light', builtinType: 'rose' },
+      widget: { order: ['preferences', 'refresh'] },
+    };
+    await preferenceManager.initPreferences({ namespace, overrides });
+    expect(preferenceManager.getPreferences()).toMatchObject(overrides);
+    expect(preferenceManager.getPreferences().app.locale).toBe('en-US');
+    expect(document.documentElement.dataset.theme).toBe('rose');
+    expect(document.documentElement.classList.contains('dark')).toBe(false);
+
+    // 模拟用户随后手动切回深色，下一次发布只改侧栏与按钮顺序。
+    const saved = JSON.parse(cache.get('existing-preferences') ?? '{}');
+    saved.value.theme.mode = 'dark';
+    cache.set('existing-preferences', JSON.stringify(saved));
+    const next = new PreferenceManager();
+    await next.initPreferences({
+      namespace,
+      overrides: {
+        ...overrides,
+        sidebar: { width: 260 },
+        widget: { order: ['refresh', 'preferences'] },
+      },
+    });
+    expect(next.getPreferences()).toMatchObject({
+      app: { locale: 'en-US' },
+      theme: { mode: 'dark', builtinType: 'rose' },
+      sidebar: { width: 260 },
+      widget: { order: ['refresh', 'preferences'] },
+    });
   });
 
   it('initializes preferences with overrides', async () => {

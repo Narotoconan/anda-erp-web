@@ -1,36 +1,8 @@
-import { execSync } from 'node:child_process';
-
-import { getPackagesSync } from '@vben/node-utils';
-
-const { packages } = getPackagesSync();
-
-const allowedScopes = [
-  ...packages.map((pkg) => pkg.packageJson.name),
-  'project',
-  'style',
-  'lint',
-  'ci',
-  'dev',
-  'deploy',
-  'other',
-];
-
-// precomputed scope
-const scopeComplete = execSync('git status --porcelain || true')
-  .toString()
-  .trim()
-  .split('\n')
-  .find((r) => ~r.indexOf('M  src'))
-  ?.replaceAll(/(\/)/g, '%%')
-  ?.match(/src%%((\w|-)*)/)?.[1]
-  ?.replace(/s$/, '');
-
 /**
  * @type {import('cz-git').UserConfig}
  */
 const userConfig = {
   extends: ['@commitlint/config-conventional'],
-  plugins: ['commitlint-plugin-function-rules'],
   prompt: {
     /** @use `pnpm commit :f` */
     alias: {
@@ -41,10 +13,10 @@ const userConfig = {
       s: 'style: update code format',
     },
     allowCustomIssuePrefixs: false,
-    // scopes: [...scopes, 'mock'],
+    allowCustomScopes: true,
     allowEmptyIssuePrefixs: false,
-    customScopesAlign: scopeComplete ? 'bottom' : 'top',
-    defaultScope: scopeComplete,
+    allowEmptyScopes: true,
+    customScopesAlign: 'top',
     // English
     typesAppend: [
       { name: 'workflow: workflow improvements', value: 'workflow' },
@@ -100,26 +72,12 @@ const userConfig = {
      */
     'footer-leading-blank': [1, 'always'],
     /**
-     * type[scope]: [function] description
-     *      ^^^^^
-     */
-    'function-rules/scope-enum': [
-      2, // level: error
-      'always',
-      (parsed) => {
-        if (!parsed.scope || allowedScopes.includes(parsed.scope)) {
-          return [true];
-        }
-
-        return [false, `scope must be one of ${allowedScopes.join(', ')}`];
-      },
-    ],
-    /**
      * type[scope]: [function] description [No more than 108 characters]
      *      ^^^^^
      */
     'header-max-length': [2, 'always', 108],
 
+    // 范围可省略，也可自由填写业务模块名或工作区包名。
     'scope-enum': [0],
     'subject-case': [0],
     'subject-empty': [2, 'never'],

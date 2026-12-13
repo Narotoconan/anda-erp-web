@@ -13,8 +13,7 @@
 [应用请求入口](../../../../apps/web-antdv-next/src/api/request.ts) 使用 [@vben/request](../../../../packages/effects/request/src/index.ts) 封装 Axios。业务接口放在 `src/api`，可参考[用户信息请求](../../../../apps/web-antdv-next/src/api/core/user.ts)。
 
 - `requestClient` 附加 Bearer 令牌和 `Accept-Language`，默认按 `code === 0` 判断成功并返回 `data`。异常由拦截器统一处理。
-- `baseRequestClient` 只配置基础地址，不挂载上述业务拦截器。模板在刷新令牌及退出登录时使用它。
-- 当前[登录流程](../in-depth/login.md)读取 `accessToken`，Anda ERP 返回 `data.token`。对接时需统一字段映射和错误处理。下文请求路径均为用法示例。
+- [登录流程](../in-depth/login.md)使用 `data.token` 确认当前账号。登录请求不附加旧令牌。后端没有刷新令牌接口，会话失效后返回登录页。下文业务路径仅为调用示例。
 
 ### 扩展的配置
 
@@ -54,7 +53,7 @@ type ExtendOptions<T = any> = {
 import { requestClient } from '#/api/request';
 
 export async function getUserInfoApi() {
-  return requestClient.get<UserInfo>('/user/info');
+  return requestClient.get<CurrentUser>('/auth/current');
 }
 ```
 
@@ -93,59 +92,8 @@ export async function deleteUserApi(userId: number) {
 
 ### 请求拦截器
 
-在 [createRequestClient](../../../../apps/web-antdv-next/src/api/request.ts) 内调整请求头、响应解包、认证过期和错误提示。先核对响应结构，再修改 `defaultResponseInterceptor` 的 `codeField`、`dataField` 和 `successCode`。
+在 [requestClient](../../../../apps/web-antdv-next/src/api/request.ts) 内调整请求头、响应解包、认证过期和错误提示。先核对响应结构，再修改 `defaultResponseInterceptor` 的 `codeField`、`dataField` 和 `successCode`。
 
-### 多个接口地址
+## 会话过期
 
-只需要创建多个 `requestClient` 即可，如：
-
-```ts
-const { apiURL, otherApiURL } = useAppConfig(
-  import.meta.env,
-  import.meta.env.PROD,
-);
-
-export const requestClient = createRequestClient(apiURL);
-
-export const otherRequestClient = createRequestClient(otherApiURL);
-```
-
-## 刷新Token
-
-当前默认关闭自动刷新。确认后端支持刷新且已适配 `refreshTokenApi` 的请求与返回格式后，再开启以下选项。
-
-- 确保当前启用了刷新 Token 的配置
-
-调整对应应用目录下的`preferences.ts`，确保`enableRefreshToken: true`。
-
-```ts
-import { defineOverridesPreferences } from '@vben/preferences';
-
-export const overridesPreferences = defineOverridesPreferences({
-  // overrides
-  app: {
-    enableRefreshToken: true,
-  },
-});
-```
-
-在 `src/api/request.ts` 中配置 `doRefreshToken` 方法即可:
-
-```ts
-// 这里调整为你的token格式
-function formatToken(token: null | string) {
-  return token ? `Bearer ${token}` : null;
-}
-
-/**
- * 刷新token逻辑
- */
-async function doRefreshToken() {
-  const accessStore = useAccessStore();
-  // 这里调整为你的刷新token接口
-  const resp = await refreshTokenApi();
-  const newToken = resp.data;
-  accessStore.setAccessToken(newToken);
-  return newToken;
-}
-```
+登录失败时显示后端消息。已登录账号的受保护请求返回 HTTP 401 时清空会话，跳转到登录页。查询当前账号返回 `40402` 同样视为会话无效。查询其他用户时的 `40402` 仅代表目标用户不存在，不能据此直接登出。不要自动重放写请求。
