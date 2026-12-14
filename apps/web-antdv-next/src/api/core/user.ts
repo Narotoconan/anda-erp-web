@@ -2,7 +2,7 @@ import { preferences } from '@vben/preferences';
 
 import { requestClient } from '#/api/request';
 
-interface CurrentUser {
+export interface UserAccount {
   created_at: string;
   id: string;
   nickname: string;
@@ -14,7 +14,7 @@ interface CurrentUser {
 
 /** 首次登录时用临时令牌确认身份，成功后才持久化会话。 */
 export async function getUserInfoApi(token: string) {
-  const user = await requestClient.get<CurrentUser>('/auth/current', {
+  const user = await requestClient.get<UserAccount>('/auth/current', {
     headers: { Authorization: `Bearer ${token}` },
   });
 

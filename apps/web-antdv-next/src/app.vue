@@ -27,7 +27,8 @@ const tokenTheme = computed(() => {
 
   return {
     algorithm,
-    token: tokens,
+    components: { Button: { fontWeight: 500 } },
+    token: { ...tokens, fontFamily: 'var(--font-family)' },
   };
 });
 

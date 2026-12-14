@@ -2,7 +2,7 @@
 
 应用目录为 [apps/web-antdv-next](../../../apps/web-antdv-next)，示例中的 `#/` 指向该应用的 `src/`。截图和示例取自对应版本的 Vben，界面和接口以项目源码为准。
 
-新增页面时，可以从 [组件使用指南](../components/introduction.md) 选取组件，在 [views](../../../apps/web-antdv-next/src/views) 创建页面，在 [routes/modules](../../../apps/web-antdv-next/src/router/routes/modules) 声明路由，再补齐中英文标题和权限配置。
+开发或调整 UI 前，先阅读并遵循[前端设计规范](ui-design.md)。新增页面时，可以从 [组件使用指南](../components/introduction.md) 选取组件，在 [views](../../../apps/web-antdv-next/src/views) 创建页面，在 [routes/modules](../../../apps/web-antdv-next/src/router/routes/modules) 声明路由，再补齐中英文标题和权限配置。
 
 ## 开始开发
 
@@ -41,7 +41,7 @@
 
 ## 工程与上线
 
-- [规范](project/standard.md)
+- [代码与提交规范](project/standard.md)
 - [CLI](project/cli.md)
 - [Vite Config](project/vite.md)
 - [单元测试](project/test.md)

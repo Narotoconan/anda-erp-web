@@ -19,6 +19,8 @@ pnpm dev:antdv-next
 
 ## 开发入口
 
+开发或调整 UI 前，请先阅读[前端设计规范](docs/src/guide/ui-design.md)，按其中的公共默认值和验收清单实施。
+
 [开发指南与模块索引](docs/src/guide/index.md) · [路由和菜单](docs/src/guide/essentials/route.md) · [权限](docs/src/guide/in-depth/access.md) · [请求封装](docs/src/guide/essentials/server.md) · [登录](docs/src/guide/in-depth/login.md) · [国际化](docs/src/guide/in-depth/locale.md)
 
 [组件使用指南与示例](docs/src/components/introduction.md) · [表单](docs/src/components/common-ui/vben-form.md) · [表格](docs/src/components/common-ui/vben-vxe-table.md) · [弹窗](docs/src/components/common-ui/vben-modal.md) · [抽屉](docs/src/components/common-ui/vben-drawer.md)

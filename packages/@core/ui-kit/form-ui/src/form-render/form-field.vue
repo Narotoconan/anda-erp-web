@@ -640,7 +640,7 @@ onUnmounted(() => {
             </template>
           </VbenCollapsible>
 
-          <FormDescription v-if="description" class="text-xs">
+          <FormDescription v-if="description">
             <VbenRenderContent :content="description" />
           </FormDescription>
 

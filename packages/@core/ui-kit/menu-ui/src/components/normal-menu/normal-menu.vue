@@ -131,7 +131,7 @@ function menuIcon(menu: MenuRecordRaw) {
 
 .vben-normal-menu__item.is-active .vben-normal-menu__name,
 .vben-normal-menu__item.is-active .vben-normal-menu__icon {
-  @apply text-primary-foreground font-semibold;
+  @apply text-primary-foreground;
 }
 
 .vben-normal-menu__item:not(.is-active):hover {
@@ -155,7 +155,7 @@ function menuIcon(menu: MenuRecordRaw) {
   width: 100%;
   margin-bottom: 0;
   font-size: calc(var(--font-size-base, 16px) * 0.75);
-  font-weight: 400;
+  font-weight: 500;
   text-align: center;
   transition: all 0.25s ease;
 }

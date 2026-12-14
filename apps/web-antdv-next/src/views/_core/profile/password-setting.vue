@@ -1,63 +1,66 @@
 <script setup lang="ts">
-import type { VbenFormSchema } from '#/adapter/form';
+import { ref } from 'vue';
 
-import { computed } from 'vue';
+import { useAccessStore, useUserStore } from '@vben/stores';
 
-import { ProfilePasswordSetting, z } from '@vben/common-ui';
+import { Button, message } from 'antdv-next';
 
-import { message } from 'antdv-next';
+import { useVbenForm } from '#/adapter/form';
+import { setUserPasswordApi } from '#/api';
+import { $t } from '#/locales';
+import { useAuthStore } from '#/store';
+import { errorCode } from '#/views/users/model';
+import { passwordFields } from '#/views/users/schema';
+import { useDiscardGuard } from '#/views/users/use-discard-guard';
 
-const formSchema = computed((): VbenFormSchema[] => {
-  return [
-    {
-      fieldName: 'oldPassword',
-      label: '旧密码',
-      component: 'VbenInputPassword',
-      componentProps: {
-        placeholder: '请输入旧密码',
-      },
-    },
-    {
-      fieldName: 'newPassword',
-      label: '新密码',
-      component: 'VbenInputPassword',
-      componentProps: {
-        passwordStrength: true,
-        placeholder: '请输入新密码',
-      },
-    },
-    {
-      fieldName: 'confirmPassword',
-      label: '确认密码',
-      component: 'VbenInputPassword',
-      componentProps: {
-        passwordStrength: true,
-        placeholder: '请再次输入新密码',
-      },
-      dependencies: {
-        rules(values) {
-          const { newPassword } = values;
-          return z
-            .string({ error: '请再次输入新密码' })
-            .min(1, { message: '请再次输入新密码' })
-            .refine((value) => value === newPassword, {
-              message: '两次输入的密码不一致',
-            });
-        },
-        triggerFields: ['newPassword'],
-      },
-    },
-  ];
+const auth = useAuthStore();
+const access = useAccessStore();
+const users = useUserStore();
+const saving = ref(false);
+
+const [Form, formApi] = useVbenForm({
+  layout: 'vertical',
+  schema: passwordFields(true),
+  showDefaultActions: false,
+  submitOnEnter: true,
+  async handleSubmit({ oldPassword, password }) {
+    const id = users.userInfo?.userId;
+    const token = access.accessToken;
+    if (!id || !token || saving.value || !oldPassword || !password) return;
+    saving.value = true;
+    try {
+      await setUserPasswordApi(id, password, oldPassword);
+      if (token !== access.accessToken) return;
+      message.success($t('users.signInAgain'));
+      await auth.logout(false);
+    } catch (error) {
+      if (token === access.accessToken && errorCode(error) === 40_402)
+        await auth.logout(false);
+    } finally {
+      saving.value = false;
+    }
+  },
 });
 
-function handleSubmit() {
-  message.success('密码修改成功');
-}
+const { canClose, DiscardModal } = useDiscardGuard(
+  () => !!formApi.form.meta?.dirty,
+  () => saving.value,
+);
+
+defineExpose({ canClose });
 </script>
+
 <template>
-  <ProfilePasswordSetting
-    class="w-1/3"
-    :form-schema="formSchema"
-    @submit="handleSubmit"
-  />
+  <div class="max-w-md">
+    <p class="text-muted-foreground mb-5">{{ $t('users.passwordNotice') }}</p>
+    <Form :inert="saving" />
+    <Button
+      type="primary"
+      :loading="saving"
+      @click="formApi.validateAndSubmit()"
+    >
+      {{ $t('users.changePassword') }}
+    </Button>
+  </div>
+  <DiscardModal>{{ $t('users.discard') }}</DiscardModal>
 </template>

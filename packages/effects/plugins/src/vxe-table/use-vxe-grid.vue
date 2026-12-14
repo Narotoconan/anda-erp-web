@@ -225,7 +225,10 @@ const showTableTitle = computed(() => {
 
 const showToolbar = computed(() => {
   return (
-    !!slots[TOOLBAR_ACTIONS] || !!slots[TOOLBAR_TOOLS] || showTableTitle.value
+    !!slots[TOOLBAR_ACTIONS] ||
+    !!slots[TOOLBAR_TOOLS] ||
+    showTableTitle.value ||
+    !!gridOptions.value?.toolbarConfig?.custom
   );
 });
 
@@ -744,7 +747,7 @@ onUnmounted(() => {
       <!-- 左侧操作区域或者title -->
       <template v-if="showToolbar" #toolbar-actions="slotProps">
         <slot v-if="showTableTitle" name="table-title">
-          <div class="flex-center gap-1 text-[1rem] font-bold">
+          <div class="flex-center gap-1 text-base leading-6 font-semibold">
             {{ tableTitle }}
             <VbenHelpTooltip v-if="tableTitleHelp">
               {{ tableTitleHelp }}

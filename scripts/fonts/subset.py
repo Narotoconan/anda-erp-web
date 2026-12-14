@@ -1,0 +1,122 @@
+"""Regenerate the checked-in web fonts. Run from the repo root with the source directory as argument."""
+from collections import Counter
+from concurrent.futures import ProcessPoolExecutor
+from hashlib import sha256
+from itertools import groupby
+from pathlib import Path
+import sys
+from importlib.util import find_spec
+
+from fontTools import subset
+from fontTools.ttLib import TTFont
+
+APP = Path("apps/web-antdv-next")
+OUT = APP / "src/assets/fonts"
+SRC = Path(sys.argv[1])
+HAN = "SourceHanSansCN-VF.ttf"
+INTER = "InterVariable.woff2"
+HASHES = {
+    HAN: "25a01e41b5cc99893eb35a6cd2cc7611841dc19eb03cbaf7f0c1de8210f2ba0b",
+    INTER: "693b77d4f32ee9b8bfc995589b5fad5e99adf2832738661f5402f9978429a8e3",
+}
+
+
+def ranges(points):
+    for _, group in groupby(enumerate(sorted(points)), lambda pair: pair[1] - pair[0]):
+        values = [p for _, p in group]
+        yield f"U+{values[0]:04X}" + (f"-{values[-1]:04X}" if len(values) > 1 else "")
+
+
+def generate(job):
+    name, points = job
+    latin = name == "inter"
+    font = TTFont(SRC / (INTER if latin else HAN), recalcTimestamp=False)
+    options = subset.Options()
+    options.name_IDs = ["*"]
+    if latin:
+        options.layout_features.extend(["tnum", "pnum", "zero"])
+        # Use Inter's yen glyph for the full-width yuan sign in prices as well.
+        for table in font["cmap"].tables:
+            if table.isUnicode() and table.format in (4, 12):
+                table.cmap[0xFFE5] = table.cmap[0xA5]
+    else:
+        options.layout_features = ["ccmp", "locl", "vert", "vrt2"]
+    sub = subset.Subsetter(options=options)
+    sub.populate(unicodes=points)
+    sub.subset(font)
+    family = "Inter" if latin else "Anda Han CN"
+    if not latin:
+        # Adobe reserves "Source". Give the modified font new family and PostScript names.
+        names = {1: family, 3: f"2.005;AndaHanCN;{name}", 4: family, 6: "AndaHanCN-Regular",
+                 16: family, 25: "AndaHanCN"}
+        for record in font["name"].names:
+            if record.nameID in names:
+                record.string = names[record.nameID].encode(record.getEncoding())
+    font.flavor = "woff2"
+    path = OUT / f"{name}.woff2"
+    font.save(path)
+    result = TTFont(path)
+    assert set(result.getBestCmap()) == points
+    assert any(a.axisTag == "wght" for a in result["fvar"].axes)
+    if latin:
+        assert any(r.FeatureTag == "tnum" for r in result["GSUB"].table.FeatureList.FeatureRecord)
+    return f"""@font-face {{
+  font-family: '{family}';
+  font-style: normal;
+  font-weight: {100 if latin else 250} 900;
+  font-display: swap;
+  src: url('./{path.name}?no-inline') format('woff2');
+  unicode-range: {', '.join(ranges(points))};
+}}
+"""
+
+
+def jobs():
+    inter = set(TTFont(SRC / INTER).getBestCmap())
+    latin = {p for p in inter if p < 0x250 or 0x1E00 <= p <= 0x1EFF
+             or 0x2000 <= p <= 0x206F or 0x20A0 <= p <= 0x20CF or p == 0x2212}
+    latin.add(0xFFE5)
+    yield "inter", latin
+    remaining = set(TTFont(SRC / HAN).getBestCmap()) - latin
+    # Group current UI strings, CJK punctuation and frequent business terms first.
+    ui = (
+        "采购供应商品牌客户商品货物规格型号编码金额数量单价税率日期订单库存销售收发结算"
+        "合同仓库财务统计报表公司有限责任地址电话银行人民币元年月日时分秒条共跳至每页"
+        "北京上海深圳广州杭州苏州电子设备不锈钢管材螺丝建筑五金商贸科技物流集团测试"
+        "王李张刘陈杨黄赵吴周徐孙马朱胡郭何林高罗郑梁谢宋唐许韩冯邓曹彭曾肖田董潘袁"
+        "蔡蒋余于杜叶程魏苏吕丁任沈姚卢姜崔钟谭陆汪范金石廖贾夏韦付方白邹孟熊秦邱江"
+        "伟芳娜秀英敏静丽强磊军洋勇艳杰娟涛明超华平刚红"
+    )
+    for folder in [APP / "src/locales/langs/zh-CN", Path("packages/locales/src/langs/zh-CN")]:
+        for path in sorted(folder.glob("*.json")):
+            ui += path.read_text("utf-8")
+    freq = Counter()
+    dictionary = Path(find_spec("jieba").origin).with_name("dict.txt")
+    for line in dictionary.read_text("utf-8").splitlines():
+        word, count, _ = line.split()
+        for char in word:
+            freq[ord(char)] += int(count)
+    core = remaining.intersection(map(ord, ui + "，。！？、；：（）【】《》￥％～〇"))
+    ranked = sorted(remaining - core, key=lambda p: (-freq[p], p))
+    core.update(ranked[:max(0, 1100 - len(core))])
+    yield "han-ui", core
+    remaining -= core
+    frequent = sorted(remaining, key=lambda p: (-freq[p], p))[:4800]
+    for i in range(0, len(frequent), 120):
+        yield f"han-freq-{i // 120:02}", set(frequent[i:i + 120])
+    # Keep the long tail contiguous to limit the size of the unicode-range manifest.
+    tail = sorted(remaining.difference(frequent))
+    for i in range(0, len(tail), 128):
+        yield f"han-ext-{i // 128:02}", set(tail[i:i + 128])
+
+
+if __name__ == "__main__":
+    for file, digest in HASHES.items():
+        assert sha256((SRC / file).read_bytes()).hexdigest() == digest, file
+    OUT.mkdir(exist_ok=True, parents=True)
+    groups = list(jobs())
+    print(len(groups), "files,", len(groups[1][1]), "UI codepoints", flush=True)
+    with ProcessPoolExecutor(max_workers=5) as pool:
+        css = list(pool.map(generate, groups))
+    (OUT / "faces.css").write_text("/* Generated by scripts/fonts/subset.py */\n" +
+                                   "\n".join(css), encoding="utf-8", newline="\n")

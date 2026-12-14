@@ -434,6 +434,7 @@ $namespace: vben;
   overflow: hidden;
   text-overflow: ellipsis;
   font-size: var(--menu-font-size) !important;
+  font-weight: 500;
   white-space: nowrap;
   opacity: 1;
 }
@@ -769,7 +770,7 @@ $namespace: vben;
       margin-top: 8px;
       margin-bottom: 0;
       font-size: calc(var(--font-size-base, 16px) * 0.75);
-      font-weight: 400;
+      font-weight: 500;
       line-height: normal;
       transition: all 0.25s ease;
     }
@@ -856,7 +857,7 @@ $namespace: vben;
       margin-top: 8px;
       margin-bottom: 0;
       font-size: 12px;
-      font-weight: 400;
+      font-weight: 500;
       line-height: normal;
       transition: all 0.25s ease;
     }

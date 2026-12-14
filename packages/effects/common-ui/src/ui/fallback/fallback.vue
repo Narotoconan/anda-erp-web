@@ -139,14 +139,14 @@ function refresh() {
       <slot v-if="$slots.title" name="title"></slot>
       <p
         v-else-if="titleText"
-        class="mt-8 text-2xl text-foreground md:text-3xl lg:text-4xl"
+        class="mt-8 text-center text-lg font-semibold text-foreground"
       >
         {{ titleText }}
       </p>
       <slot v-if="$slots.describe" name="describe"></slot>
       <p
         v-else-if="descText"
-        class="md:text-md my-4 text-muted-foreground lg:text-lg"
+        class="my-4 px-4 text-center text-sm leading-5.5 text-muted-foreground"
       >
         {{ descText }}
       </p>

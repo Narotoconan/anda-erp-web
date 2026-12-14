@@ -167,6 +167,21 @@ describe('vben vxe grid reactivity', () => {
     extendProxyOptionsMock.mockClear();
   });
 
+  it('keeps the column settings toolbar without a title or slots', async () => {
+    mockRefs.gridOptions.value = { toolbarConfig: { custom: true } };
+    const props = { api: createGridApi() };
+    const app = createApp(VbenVxeGrid, props);
+    try {
+      app.mount(document.createElement('div'));
+      await flushGridInit();
+      const toolbar = observedToolbarConfigs.at(-1);
+      expect(toolbar).toMatchObject({ custom: true });
+      expect(toolbar).not.toMatchObject({ enabled: false });
+    } finally {
+      app.unmount();
+    }
+  });
+
   it.each(['table-title', 'toolbar-actions', 'toolbar-tools'])(
     'keeps toolbar options stable when the %s slot updates',
     async (slotName) => {

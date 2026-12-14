@@ -10,6 +10,15 @@ import { message } from 'antdv-next';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { requestClient } from '#/api/request';
+import {
+  createUserApi,
+  deleteUserApi,
+  getUserApi,
+  getUsersApi,
+  setUserPasswordApi,
+  setUserStatusApi,
+  updateUserApi,
+} from '#/api/users';
 import { createRouterGuard } from '#/router/guard';
 
 import { useAuthStore } from './auth';
@@ -169,6 +178,61 @@ describe('登录与会话', () => {
     expect(access.accessToken).toBe('stored');
     await expect(requestClient.post('/brands', {})).rejects.toThrow('请求失败');
     expect(adapter).toHaveBeenCalledTimes(3);
+    expect(access.accessToken).toBeNull();
+    expect(router.currentRoute.value.path).toBe(LOGIN_PATH);
+  });
+
+  it('用户管理请求使用当前会话，按契约区分资料、状态及两种密码请求', async () => {
+    const { access } = await setup();
+    access.setAccessToken('stored');
+    const requests: unknown[] = [];
+    requestClient.instance.defaults.adapter = async (config) => {
+      expect(config.headers.Authorization).toBe('Bearer stored');
+      const { data, method, params, url } = config;
+      requests.push([method, url, data ? JSON.parse(data) : params]);
+      const empty = method === 'delete' || url?.endsWith('/password');
+      return {
+        ...response(config, empty ? null : current),
+        status: method === 'post' ? 201 : 200,
+      };
+    };
+    const query = { page: 2, page_size: 20, status: 'enabled' } as const;
+    const input = { ...credentials, nickname: '采购员', role: 'user' } as const;
+    await getUsersApi(query);
+    await getUserApi('u2');
+    await expect(createUserApi(input)).resolves.toEqual(current);
+    await updateUserApi('u2', { nickname: '采购员' });
+    await setUserStatusApi('u2', 'disabled');
+    await expect(
+      setUserPasswordApi('u1', ' 123456 ', ' x '),
+    ).resolves.toBeNull();
+    await setUserPasswordApi('u2', ' 123456 ');
+    await expect(deleteUserApi('u2')).resolves.toBeNull();
+    expect(requests).toEqual([
+      ['get', '/users', query],
+      ['get', '/users/u2', undefined],
+      ['post', '/users', input],
+      ['patch', '/users/u2', { nickname: '采购员' }],
+      ['put', '/users/u2/status', { status: 'disabled' }],
+      [
+        'put',
+        '/users/u1/password',
+        { old_password: ' x ', new_password: ' 123456 ' },
+      ],
+      ['put', '/users/u2/password', { new_password: ' 123456 ' }],
+      ['delete', '/users/u2', undefined],
+    ]);
+  });
+
+  it('用户集合接口返回 40402 时，清除已删除操作者的会话', async () => {
+    const { access, router } = await setup();
+    access.setAccessToken('stored');
+    requestClient.instance.defaults.adapter = async (config) =>
+      config.url === '/auth/current'
+        ? response(config, current)
+        : fail(config, 40_402);
+    await router.push('/dashboard');
+    await expect(requestClient.get('/users')).rejects.toThrow('请求失败');
     expect(access.accessToken).toBeNull();
     expect(router.currentRoute.value.path).toBe(LOGIN_PATH);
   });

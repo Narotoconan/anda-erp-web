@@ -1,0 +1,32 @@
+.vxe-grid[data-vben-grid] {
+  --vxe-ui-table-border-color: color-mix(
+    in srgb,
+    hsl(var(--border)),
+    hsl(var(--foreground)) 18%
+  );
+  --vxe-ui-table-resizable-line-color: var(--vxe-ui-table-border-color);
+  --vxe-ui-table-header-font-color: hsl(var(--foreground));
+}
+
+.vxe-grid[data-vben-grid] .vxe-header--column,
+.vxe-grid[data-vben-grid] .vxe-body--column {
+  font-size: var(--erp-size-body);
+}
+
+.vxe-grid[data-vben-grid] .col--right {
+  font-variant-numeric: tabular-nums;
+}
+
+/* 保留紧凑分页的控件高度，字号与表格正文一致。 */
+.vxe-grid[data-vben-grid] .vxe-pager {
+  --vxe-ui-font-size-mini: var(--erp-size-body);
+}
+
+.vxe-grid[data-vben-grid] .vxe-pager--num-btn.is--active {
+  font-weight: 400;
+}
+
+/* 单独增加水平留白，保留 VXE 对行高和垂直内边距的计算。 */
+.vxe-grid[data-vben-grid] .is--pg-left.is--pg-right > .vxe-cell {
+  padding-inline: 16px;
+}

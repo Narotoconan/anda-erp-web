@@ -93,7 +93,7 @@ function toggleCollapsed() {
             ></span>
             <span
               v-if="props.schema.title"
-              class="form-group-title text-sm font-medium leading-6"
+              class="form-group-title text-base leading-6 font-semibold"
             >
               <VbenRenderContent :content="props.schema.title" />
             </span>

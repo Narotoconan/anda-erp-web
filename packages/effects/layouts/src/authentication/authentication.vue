@@ -96,7 +96,7 @@ const logoSrc = computed(() => {
             class="me-2"
             width="42"
           />
-          <p v-if="appName" class="m-0 text-xl font-medium">
+          <p v-if="appName" class="m-0 text-xl font-bold">
             {{ appName }}
           </p>
         </div>
@@ -125,7 +125,9 @@ const logoSrc = computed(() => {
             />
           </template>
           <SloganIcon v-else :alt="appName" class="h-64 w-2/5 animate-float" />
-          <div class="text-1xl mt-6 font-sans text-foreground lg:text-2xl">
+          <div
+            class="text-1xl mt-6 font-sans font-semibold text-foreground lg:text-2xl"
+          >
             {{ pageTitle }}
           </div>
           <div class="mt-2 dark:text-muted-foreground">

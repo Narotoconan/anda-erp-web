@@ -39,7 +39,9 @@ requestClient.addResponseInterceptor({
     const { accessToken, isAccessChecked } = useAccessStore();
     const expired =
       response?.status === 401 ||
-      (config?.url === '/auth/current' && response?.data?.code === 40_402);
+      // 集合接口没有目标账号，40402 只能指当前操作者。
+      (['/auth/current', '/users'].includes(config?.url) &&
+        response?.data?.code === 40_402);
 
     // 恢复会话时由路由守卫处理失败。旧请求不能登出刚切换的账号。
     if (

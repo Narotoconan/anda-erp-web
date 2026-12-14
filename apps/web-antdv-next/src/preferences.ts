@@ -7,10 +7,12 @@ import { defineOverridesPreferences } from '@vben/preferences';
  */
 export const overridesPreferences = defineOverridesPreferences({
   app: {
+    contentCompactWidth: 1600,
     name: import.meta.env.VITE_APP_TITLE,
   },
   breadcrumb: { showHome: true },
   copyright: { enable: false },
+  logo: { source: `${import.meta.env.BASE_URL}logo.svg` },
   shortcutKeys: { enable: false },
   sidebar: { width: 240 },
   theme: {

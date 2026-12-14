@@ -1,49 +1,44 @@
 <script setup lang="ts">
-import { ref } from 'vue';
+import { computed, onDeactivated, ref, useTemplateRef } from 'vue';
 
 import { Profile } from '@vben/common-ui';
 import { useUserStore } from '@vben/stores';
 
+import { $t } from '#/locales';
+
 import ProfileBase from './base-setting.vue';
-import ProfileNotificationSetting from './notification-setting.vue';
 import ProfilePasswordSetting from './password-setting.vue';
-import ProfileSecuritySetting from './security-setting.vue';
 
 const userStore = useUserStore();
-
-const tabsValue = ref<string>('basic');
-
-const tabs = ref([
-  {
-    label: '基本设置',
-    value: 'basic',
-  },
-  {
-    label: '安全设置',
-    value: 'security',
-  },
-  {
-    label: '修改密码',
-    value: 'password',
-  },
-  {
-    label: '新消息提醒',
-    value: 'notice',
-  },
+const tab = ref('basic');
+const passwordForm = useTemplateRef('passwordForm');
+const tabs = computed(() => [
+  { label: $t('users.basic'), value: 'basic' },
+  { label: $t('users.changePassword'), value: 'password' },
 ]);
+
+// 离开缓存页后卸载改密表单，避免保留密码。
+onDeactivated(() => {
+  tab.value = 'basic';
+});
+
+async function selectTab(value?: string) {
+  if (!value || value === tab.value) return;
+  if (passwordForm.value && !(await passwordForm.value.canClose())) return;
+  tab.value = value;
+}
 </script>
 <template>
   <Profile
-    v-model:model-value="tabsValue"
-    title="个人中心"
+    :model-value="tab"
+    :title="$t('page.auth.profile')"
     :user-info="userStore.userInfo"
     :tabs="tabs"
+    @update:model-value="selectTab"
   >
     <template #content>
-      <ProfileBase v-if="tabsValue === 'basic'" />
-      <ProfileSecuritySetting v-if="tabsValue === 'security'" />
-      <ProfilePasswordSetting v-if="tabsValue === 'password'" />
-      <ProfileNotificationSetting v-if="tabsValue === 'notice'" />
+      <ProfileBase v-if="tab === 'basic'" />
+      <ProfilePasswordSetting v-else ref="passwordForm" />
     </template>
   </Profile>
 </template>

@@ -1,23 +1,39 @@
 <script setup lang="ts">
+import { computed } from 'vue';
+
 import { useUserStore } from '@vben/stores';
 
 import { Descriptions, DescriptionsItem } from 'antdv-next';
 
 import { $t } from '#/locales';
+import { accountTime } from '#/views/users/model';
 
 const userStore = useUserStore();
+const user = computed(() => userStore.userInfo);
 </script>
 
 <template>
-  <Descriptions v-if="userStore.userInfo" :column="1">
-    <DescriptionsItem :label="$t('page.auth.nickname')">
-      {{ userStore.userInfo.realName }}
+  <Descriptions v-if="user" :column="1" class="break-all">
+    <DescriptionsItem :label="$t('users.id')">
+      {{ user.id }}
     </DescriptionsItem>
     <DescriptionsItem :label="$t('authentication.username')">
-      {{ userStore.userInfo.username }}
+      {{ user.username }}
+    </DescriptionsItem>
+    <DescriptionsItem :label="$t('page.auth.nickname')">
+      {{ user.nickname }}
     </DescriptionsItem>
     <DescriptionsItem :label="$t('page.auth.role')">
-      {{ $t(`page.auth.roles.${userStore.userInfo.role}`) }}
+      {{ $t(`page.auth.roles.${user.role}`) }}
+    </DescriptionsItem>
+    <DescriptionsItem :label="$t('users.status')">
+      {{ $t(`users.${user.status}`) }}
+    </DescriptionsItem>
+    <DescriptionsItem :label="$t('users.created')">
+      {{ accountTime(user.created_at) }}
+    </DescriptionsItem>
+    <DescriptionsItem :label="$t('users.updated')">
+      {{ accountTime(user.updated_at) }}
     </DescriptionsItem>
   </Descriptions>
 </template>

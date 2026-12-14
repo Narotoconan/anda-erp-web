@@ -20,6 +20,7 @@ export default defineConfig({
     '.nitro',
     '.output',
     '**/*.svg',
+    '**/assets/fonts/faces.css',
     '**/*.sh',
     'public',
     '.npmrc',

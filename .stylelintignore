@@ -1,5 +1,6 @@
 dist
 public
+**/assets/fonts/faces.css
 __tests__
 coverage
 .codex

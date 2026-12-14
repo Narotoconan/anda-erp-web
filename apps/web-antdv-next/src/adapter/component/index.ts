@@ -61,6 +61,7 @@ import {
   ApiComponent,
   globalShareState,
   IconPicker,
+  setDefaultModalProps,
   VbenCollapsibleParams,
   VCropper,
 } from '@vben/common-ui';
@@ -684,6 +685,8 @@ export interface ComponentPropsMap {
 }
 
 async function initComponentAdapter() {
+  setDefaultModalProps({ draggable: true, overflow: false });
+
   const components: Partial<Record<ComponentType, Component>> = {
     // 如果你的组件体积比较大，可以使用异步加载
     // Button: () =>

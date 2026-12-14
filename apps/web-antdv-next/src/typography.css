@@ -1,0 +1,88 @@
+@import './assets/fonts/faces.css';
+
+/* Vben、Tailwind 和挂载到 body 的浮层共享同一字体栈。 */
+html:root {
+  --font-family:
+    'Inter', 'Anda Han CN', 'PingFang SC', 'Microsoft YaHei',
+    'Noto Sans CJK SC', system-ui, sans-serif, 'Apple Color Emoji',
+    'Segoe UI Emoji';
+  --font-sans: var(--font-family);
+  --erp-size-caption: 0.75rem;
+  --erp-size-body: 0.875rem;
+  --erp-size-section: 1rem;
+  --erp-size-title: 1.125rem;
+  --erp-size-statistic: 1.5rem;
+  --vxe-ui-font-family: var(--font-family);
+  --vxe-ui-table-header-font-weight: 700;
+
+  font-family: var(--font-family);
+}
+
+body,
+.erp-body,
+[data-slot='form-description'],
+[data-slot='form-message'] {
+  font-family: var(--font-family);
+  font-size: var(--erp-size-body);
+  font-weight: 400;
+  line-height: 1.375rem;
+}
+
+[data-slot='form-label'] {
+  font-weight: 400;
+}
+
+.erp-caption {
+  font-size: var(--erp-size-caption);
+  font-weight: 400;
+  line-height: 1.125rem;
+}
+
+.ant-menu-title-content,
+.vxe-button {
+  font-weight: 500;
+}
+
+.ant-table-thead > tr > th,
+.ant-table-thead > tr > td {
+  font-weight: 700;
+}
+
+.ant-table-tbody > tr > td,
+.vxe-body--column {
+  font-weight: 400;
+}
+
+.erp-section-title {
+  font-size: var(--erp-size-section);
+  font-weight: 600;
+  line-height: 1.5rem;
+}
+
+.erp-page-title,
+[data-slot='dialog-title'] {
+  font-size: var(--erp-size-title);
+  font-weight: 600;
+  line-height: 1.75rem;
+}
+
+.erp-statistic,
+.ant-statistic-content {
+  font-size: var(--erp-size-statistic);
+  font-weight: 600;
+  line-height: 2rem;
+}
+
+.erp-statistic,
+.ant-statistic-content,
+.erp-numeric,
+.erp-numeric input,
+.ant-input-number-input {
+  font-variant-numeric: tabular-nums;
+}
+
+.erp-numeric,
+.erp-numeric input,
+.ant-input-number-input {
+  text-align: right;
+}

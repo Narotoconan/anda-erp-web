@@ -1,5 +1,7 @@
 # Anda ERP 组件使用指南
 
+在业务页面中使用组件前，先查阅[前端设计规范](../guide/ui-design.md)，沿用项目适配层的默认样式和交互。
+
 以下文档来自项目使用的 Vben 版本。示例仅供阅读，代码中的 `#/` 对应应用的 [src 目录](../../../apps/web-antdv-next/src)。
 
 - [Page 常规页面组件](layout-ui/page.md)

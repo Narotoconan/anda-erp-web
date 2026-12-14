@@ -1,0 +1,29 @@
+<style data-app-loading="inject-css">
+  #__app-loading__ {
+    position: fixed;
+    inset: 0;
+    z-index: 9999;
+    display: grid;
+    place-content: center;
+    justify-items: center;
+    gap: 16px;
+    font: 700 24px var(--font-family, system-ui, sans-serif);
+    color: #18181b;
+    background: #fff;
+    transition: opacity 0.3s;
+  }
+
+  .dark #__app-loading__ {
+    color: #fff;
+    background: #0d0d10;
+  }
+
+  #__app-loading__.hidden {
+    pointer-events: none;
+    opacity: 0;
+  }
+</style>
+<div id="__app-loading__" role="status">
+  <img src="/logo.svg" width="64" height="64" alt="" />
+  <span>%VITE_APP_TITLE%</span>
+</div>
