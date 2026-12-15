@@ -6,6 +6,8 @@
 
 > **Vben 已有的能力优先复用，项目已有的封装优先调用，确实缺少的能力再进行扩展。**
 
+**原型参考**。工作目录 `ad-test` 存放早期设计原型。仅当用户在当前任务中主动明确提出参考原型时，才可查阅该目录，参考相关页面的布局、视觉风格和交互方式。默认不查阅或沿用原型设计。业务规则和接口契约仍以正式业务文档和 OpenAPI 为准。
+
 ## 项目技能
 
 Anda ERP 业务开发、联调、排错和评审先看 [anda-erp-web](.agents/skills/anda-erp-web/SKILL.md)，再按任务选用下表中的技能。仅修改文档或提交说明时无需加载整套 Vue 技能。
@@ -57,6 +59,13 @@ Anda ERP 的业务设计和后端 API 文档位于 **`E:\Code\Rust\anda-erp-api\
 - 页面放在 `views/`，业务路由放在 `router/routes/modules/`。结合 `router/guard.ts`、`router/access.ts` 和后端返回的角色、资源状态处理菜单与操作权限。
 - 在 `api/` 按模块封装接口，复用 `api/request.ts`。当前基础地址已含 `/api`，例如契约路径 `/api/auth/current` 调用时写 `/auth/current`。不要在日志、URL 或示例中写入真实令牌和密码。
 - 表单、表格优先参考 `adapter/form.ts`、`adapter/vxe-table.ts` 和 `adapter/component/`。业务文案同步维护 `locales/langs/zh-CN/` 与 `locales/langs/en-US/`。
+
+### 请求、错误处理与模块边界
+
+- 页面和弹窗可直接调用 `#/api` 导出的业务接口函数，负责表单交互、提交状态和操作反馈。请求路径、HTTP 方法、参数及响应类型由 `api/` 下的模块文件维护。业务组件不得直接使用 `requestClient`、Axios 或 fetch 发起业务请求。
+- 需要区别处理的业务码先核对后端 `api-response.md`，统一在 `api/error-codes.ts` 定义 `ApiErrorCode`。通过 `getApiErrorCode(error)` 提取业务码，禁止在业务组件中硬编码数字、解析响应内部结构或按错误文案判断。区分 HTTP 状态码与业务码。同类错误跨模块复用业务码，常量按错误类型命名，结合当前操作决定处理方式。多个字段可能触发同一业务码时，在表单内展示服务端原提示并保留输入，不猜测冲突字段。
+- 鉴权、响应解包、会话失效和通用错误提示由 `api/request.ts` 处理。字段冲突、目标记录失效和重新加载由对应模块按契约处理，保留用户输入，避免重复弹错。写入结果不确定时先重新查询，避免自动重复提交。
+- 模块内的数据转换和业务规则留在本模块。不要从其他业务页面目录导入实现。复用 `#/utils/format-api-time` 处理接口 UTC 时间、`#/composables/use-discard-guard` 确认放弃修改、`#/forms/account` 共享账号表单规则。公共表单文案在两种语言的 `sharedForm.json` 中同步维护。
 
 ## Vben 组件用法与问题排查
 

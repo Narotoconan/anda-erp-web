@@ -6,7 +6,7 @@ import { useUserStore } from '@vben/stores';
 import { Descriptions, DescriptionsItem } from 'antdv-next';
 
 import { $t } from '#/locales';
-import { accountTime } from '#/views/users/model';
+import { formatApiTime } from '#/utils/format-api-time';
 
 const userStore = useUserStore();
 const user = computed(() => userStore.userInfo);
@@ -30,10 +30,10 @@ const user = computed(() => userStore.userInfo);
       {{ $t(`users.${user.status}`) }}
     </DescriptionsItem>
     <DescriptionsItem :label="$t('users.created')">
-      {{ accountTime(user.created_at) }}
+      {{ formatApiTime(user.created_at) }}
     </DescriptionsItem>
     <DescriptionsItem :label="$t('users.updated')">
-      {{ accountTime(user.updated_at) }}
+      {{ formatApiTime(user.updated_at) }}
     </DescriptionsItem>
   </Descriptions>
 </template>

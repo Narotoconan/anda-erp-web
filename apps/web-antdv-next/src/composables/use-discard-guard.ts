@@ -16,9 +16,9 @@ export function useDiscardGuard(
   const token = access.accessToken;
   const decision = useConfirmDialog();
   const [DiscardModal, modal] = useVbenModal({
-    title: $t('users.discardTitle'),
-    cancelText: $t('users.continueEditing'),
-    confirmText: $t('users.discardAction'),
+    title: $t('sharedForm.discardTitle'),
+    cancelText: $t('sharedForm.continueEditing'),
+    confirmText: $t('sharedForm.discardAction'),
     contentClass: 'min-h-0 p-5',
     fullscreenButton: false,
     onConfirm() {

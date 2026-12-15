@@ -21,15 +21,11 @@ import { Button, Dropdown, Switch, Tag } from 'antdv-next';
 import { useVbenForm } from '#/adapter/form';
 import { useVbenVxeGrid } from '#/adapter/vxe-table';
 import { getUserApi, getUsersApi } from '#/api';
+import { ApiErrorCode, getApiErrorCode } from '#/api/error-codes';
 import { $t } from '#/locales';
+import { formatApiTime } from '#/utils/format-api-time';
 
-import {
-  accountTime,
-  canManage,
-  canReset,
-  cleanFilters,
-  errorCode,
-} from './model';
+import { canManage, canReset, cleanFilters } from './model';
 import { searchFields } from './schema';
 import UserDialog from './user-dialog.vue';
 
@@ -76,6 +72,7 @@ const [Grid, gridApi] = useVbenVxeGrid<UserAccount>({
   tableTitle: $t('users.title'),
   gridOptions: {
     id: 'users',
+    toolbarConfig: { refreshOptions: { queryMethod: () => load() } },
     height: 'auto',
     size: 'medium',
     rowConfig: { keyField: 'id', isHover: true },
@@ -113,7 +110,7 @@ const [Grid, gridApi] = useVbenVxeGrid<UserAccount>({
         title: $t('users.created'),
         minWidth: 184,
         formatter: ({ cellValue }: { cellValue: string }) =>
-          accountTime(cellValue),
+          formatApiTime(cellValue),
       },
       {
         field: 'actions',
@@ -171,7 +168,7 @@ async function load(current = page) {
   } catch (error) {
     if (request.signal.aborted || token !== access.accessToken) return;
     failed.value = true;
-    forbidden.value = errorCode(error) === 40_301;
+    forbidden.value = getApiErrorCode(error) === ApiErrorCode.Forbidden;
     gridApi.setGridOptions({ pagerConfig: { total: 0 } });
   } finally {
     if (!request.signal.aborted) {
@@ -216,7 +213,12 @@ async function open(action: UserAction, target?: UserAccount) {
     else await load();
   } catch (error) {
     if (request.signal.aborted || token !== access.accessToken) return;
-    if ([40_301, 40_402].includes(errorCode(error) ?? 0)) await load();
+    const code = getApiErrorCode(error);
+    if (
+      code === ApiErrorCode.Forbidden ||
+      code === ApiErrorCode.ResourceNotFound
+    )
+      await load();
   } finally {
     if (!request.signal.aborted) opening.value = false;
   }
@@ -241,98 +243,106 @@ onBeforeUnmount(() => {
 <template>
   <Page auto-content-height>
     <div class="flex h-full flex-col gap-4 pb-2">
-      <div class="bg-card rounded-lg px-4 pt-5 pb-1 md:px-5">
+      <div class="bg-card rounded-[24px] px-4 pt-5 pb-1 md:px-5">
         <Search />
       </div>
-      <Grid class="users-grid min-h-80 flex-1 rounded-lg">
-        <template #toolbar-tools>
-          <span
-            v-if="opening"
-            class="erp-body text-muted-foreground mr-3"
-            role="status"
-          >
-            {{ $t('users.loadingDetail') }}
-          </span>
-          <Button type="primary" :disabled="!allowed" @click="open('create')">
-            <template #icon><Plus class="size-4" /></template>
-            {{ $t('users.create') }}
-          </Button>
-        </template>
-        <template #username="{ row }">
-          <div class="flex items-center gap-3">
+      <div
+        class="users-grid bg-card min-h-80 flex-1 overflow-hidden rounded-[24px]"
+      >
+        <Grid class="h-full">
+          <template #toolbar-tools>
             <span
-              aria-hidden="true"
-              class="bg-primary/10 text-primary flex size-8 shrink-0 items-center justify-center rounded-full text-sm font-medium"
+              v-if="opening"
+              class="erp-body text-muted-foreground mr-3"
+              role="status"
             >
-              {{ [...row.nickname][0] }}
+              {{ $t('users.loadingDetail') }}
             </span>
-            <span class="truncate">{{ row.username }}</span>
-          </div>
-        </template>
-        <template #role="{ row }">
-          <Tag
-            :color="
-              row.role === 'super_admin'
-                ? 'purple'
-                : row.role === 'admin'
-                  ? 'blue'
-                  : 'default'
-            "
-            variant="filled"
-          >
-            {{ $t(`page.auth.roles.${row.role}`) }}
-          </Tag>
-        </template>
-        <template #status="{ row }">
-          <Switch
-            :aria-label="`${row.username} · ${$t('users.status')}`"
-            :checked="row.status === 'enabled'"
-            :checked-children="$t('users.enabled')"
-            :un-checked-children="$t('users.disabled')"
-            :disabled="!allowed || !canManage(role, row) || !!dialog"
-            @change="open(row.status === 'enabled' ? 'disable' : 'enable', row)"
-          />
-        </template>
-        <template #actions="{ row }">
-          <div
-            v-if="allowed && canManage(role, row)"
-            class="inline-flex items-center gap-1"
-          >
-            <Button type="link" size="small" @click="open('edit', row)">
-              {{ $t('users.edit') }}
+            <Button type="primary" :disabled="!allowed" @click="open('create')">
+              <template #icon><Plus class="size-4" /></template>
+              {{ $t('users.create') }}
             </Button>
-            <span aria-hidden="true" class="bg-border h-3 w-px"></span>
-            <Dropdown
-              :menu="actionMenu(row)"
-              :trigger="['click']"
-              placement="bottomRight"
-            >
-              <Button type="text" size="small" aria-haspopup="menu">
-                {{ $t('users.more') }}
-                <ChevronDown class="size-3.5" />
-              </Button>
-            </Dropdown>
-          </div>
-        </template>
-        <template #empty>
-          <template v-if="!loading">
-            <div v-if="forbidden">{{ $t('users.forbidden') }}</div>
-            <div v-else-if="failed">
-              {{ $t('users.failed') }}
-              <Button type="link" @click="load()">
-                {{ $t('users.retry') }}
-              </Button>
-            </div>
-            <div v-else>
-              {{
-                $t(
-                  Object.keys(filters).length ? 'users.noMatch' : 'users.empty',
-                )
-              }}
+          </template>
+          <template #username="{ row }">
+            <div class="flex items-center gap-3">
+              <span
+                aria-hidden="true"
+                class="bg-primary/10 text-primary flex size-8 shrink-0 items-center justify-center rounded-full text-sm font-medium"
+              >
+                {{ [...row.nickname][0] }}
+              </span>
+              <span class="truncate">{{ row.username }}</span>
             </div>
           </template>
-        </template>
-      </Grid>
+          <template #role="{ row }">
+            <Tag
+              :color="
+                row.role === 'super_admin'
+                  ? 'purple'
+                  : row.role === 'admin'
+                    ? 'blue'
+                    : 'default'
+              "
+              variant="filled"
+            >
+              {{ $t(`page.auth.roles.${row.role}`) }}
+            </Tag>
+          </template>
+          <template #status="{ row }">
+            <Switch
+              :aria-label="`${row.username} · ${$t('users.status')}`"
+              :checked="row.status === 'enabled'"
+              :checked-children="$t('users.enabled')"
+              :un-checked-children="$t('users.disabled')"
+              :disabled="!allowed || !canManage(role, row) || !!dialog"
+              @change="
+                open(row.status === 'enabled' ? 'disable' : 'enable', row)
+              "
+            />
+          </template>
+          <template #actions="{ row }">
+            <div
+              v-if="allowed && canManage(role, row)"
+              class="inline-flex items-center gap-1"
+            >
+              <Button type="link" size="small" @click="open('edit', row)">
+                {{ $t('users.edit') }}
+              </Button>
+              <span aria-hidden="true" class="bg-border h-3 w-px"></span>
+              <Dropdown
+                :menu="actionMenu(row)"
+                :trigger="['click']"
+                placement="bottomRight"
+              >
+                <Button type="text" size="small" aria-haspopup="menu">
+                  {{ $t('users.more') }}
+                  <ChevronDown class="size-3.5" />
+                </Button>
+              </Dropdown>
+            </div>
+          </template>
+          <template #empty>
+            <template v-if="!loading">
+              <div v-if="forbidden">{{ $t('users.forbidden') }}</div>
+              <div v-else-if="failed">
+                {{ $t('users.failed') }}
+                <Button type="link" @click="load()">
+                  {{ $t('users.retry') }}
+                </Button>
+              </div>
+              <div v-else>
+                {{
+                  $t(
+                    Object.keys(filters).length
+                      ? 'users.noMatch'
+                      : 'users.empty',
+                  )
+                }}
+              </div>
+            </template>
+          </template>
+        </Grid>
+      </div>
     </div>
     <UserDialog
       v-if="dialog"

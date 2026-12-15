@@ -3,7 +3,7 @@ import type { UserAction } from './model';
 
 import type { UserAccount, UserProfile } from '#/api';
 
-import { onMounted, ref } from 'vue';
+import { nextTick, onMounted, ref } from 'vue';
 
 import { useVbenModal } from '@vben/common-ui';
 import { useAccessStore, useUserStore } from '@vben/stores';
@@ -18,12 +18,19 @@ import {
   setUserStatusApi,
   updateUserApi,
 } from '#/api';
+import {
+  ApiErrorCode,
+  getApiErrorCode,
+  getApiErrorMessage,
+  isWriteResultUncertain,
+} from '#/api/error-codes';
+import { useDiscardGuard } from '#/composables/use-discard-guard';
+import { passwordFields } from '#/forms/account';
 import { $t } from '#/locales';
 import { useAuthStore } from '#/store';
 
-import { canManage, canReset, errorCode, profileChanges } from './model';
-import { passwordFields, profileFields } from './schema';
-import { useDiscardGuard } from './use-discard-guard';
+import { canManage, canReset, profileChanges } from './model';
+import { profileFields } from './schema';
 
 const props = defineProps<{ action: UserAction; target?: UserAccount }>();
 const emit = defineEmits<{ close: []; refresh: [] }>();
@@ -108,7 +115,7 @@ async function save(values?: UserProfile & { password: string }) {
           if (!values) return;
           const changes = profileChanges(target, values);
           if (Object.keys(changes).length === 0) {
-            message.info($t('users.unchanged'));
+            message.info($t('sharedForm.unchanged'));
             return;
           }
           await updateUserApi(target.id, changes);
@@ -127,10 +134,27 @@ async function save(values?: UserProfile & { password: string }) {
     } else return;
   } catch (error) {
     if (token !== access.accessToken) return;
-    // 40002 同时用于重名和最后一名超管保护，保留表单并重新获取实际状态。
-    const code = errorCode(error);
-    if (code === 40_402 || code === 40_301) invalidTarget.value = true;
-    if (invalidTarget.value || code === 40_002 || !code || code >= 50_000)
+    const code = getApiErrorCode(error);
+    if (isProfile && code === ApiErrorCode.NameExists) {
+      const detail = getApiErrorMessage(error);
+      if (detail) await formApi.setFieldError('username', detail);
+      busy.value = false;
+      await nextTick();
+      formApi
+        .getFieldComponentRef<{ focus?: () => void }>('username')
+        ?.focus?.();
+      return;
+    }
+    if (
+      code === ApiErrorCode.ResourceNotFound ||
+      code === ApiErrorCode.Forbidden
+    )
+      invalidTarget.value = true;
+    if (
+      invalidTarget.value ||
+      code === ApiErrorCode.OperationNotAllowed ||
+      isWriteResultUncertain(code)
+    )
       emit('refresh');
     return;
   } finally {
@@ -186,5 +210,5 @@ function confirm() {
       </Button>
     </template>
   </Modal>
-  <DiscardModal>{{ $t('users.discard') }}</DiscardModal>
+  <DiscardModal>{{ $t('sharedForm.discard') }}</DiscardModal>
 </template>

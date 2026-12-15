@@ -112,7 +112,13 @@ export const useVbenVxeGrid = <
       id: userId
         ? `${import.meta.env.VITE_APP_NAMESPACE}:grid:${userId}:${gridOptions.id}`
         : gridOptions.id,
-      toolbarConfig: { custom: true, ...gridOptions.toolbarConfig },
+      toolbarConfig: {
+        custom: true,
+        refresh: true,
+        refreshOptions: { code: 'query' },
+        zoom: false,
+        ...gridOptions.toolbarConfig,
+      },
       customConfig: {
         immediate: true,
         allowFixed: false,

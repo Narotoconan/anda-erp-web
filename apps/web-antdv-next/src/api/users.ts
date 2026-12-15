@@ -1,6 +1,6 @@
 import type { UserAccount } from './core';
 
-import { requestClient } from './request';
+import { nameConflictFormOptions, requestClient } from './request';
 
 export type UserProfile = Pick<UserAccount, 'nickname' | 'role' | 'username'>;
 export type UserFilters = Partial<
@@ -29,12 +29,17 @@ export function getUserApi(id: string, signal?: AbortSignal) {
 }
 
 export function createUserApi(data: UserProfile & { password: string }) {
-  return requestClient.post<UserAccount>('/users', data);
+  return requestClient.request<UserAccount>('/users', {
+    method: 'POST',
+    ...nameConflictFormOptions,
+    data,
+  });
 }
 
 export function updateUserApi(id: string, data: Partial<UserProfile>) {
   return requestClient.request<UserAccount>(`/users/${id}`, {
     method: 'PATCH',
+    ...nameConflictFormOptions,
     data,
   });
 }

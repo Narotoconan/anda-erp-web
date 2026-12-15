@@ -1,7 +1,5 @@
 import type { UserAccount, UserFilters, UserProfile } from '#/api';
 
-import { formatDateTime } from '@vben/utils';
-
 export type UserAction =
   | 'create'
   | 'delete'
@@ -41,13 +39,4 @@ export function profileChanges(original: UserAccount, values: UserProfile) {
     changes.nickname = values.nickname.trim();
   if (values.role !== original.role) changes.role = values.role;
   return changes;
-}
-
-export function accountTime(timestamp: string) {
-  return formatDateTime(`${timestamp.replace(' ', 'T')}Z`);
-}
-
-export function errorCode(error: unknown) {
-  return (error as { response?: { data?: { code?: number } } })?.response?.data
-    ?.code;
 }

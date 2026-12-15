@@ -17,11 +17,12 @@ import {
 
 import { initComponentAdapter } from '#/adapter/component';
 import { initSetupVbenForm } from '#/adapter/form';
+import { textRule } from '#/forms/account';
 import PasswordSetting from '#/views/_core/profile/password-setting.vue';
 
 import Users from './index.vue';
 import { canManage, canReset, cleanFilters, profileChanges } from './model';
-import { searchFields, textRule } from './schema';
+import { searchFields } from './schema';
 
 const api = vi.hoisted(() => ({
   getUsersApi: vi.fn(),
@@ -306,13 +307,19 @@ it('取消放弃修改后保留新用户输入，确认后才关闭表单', asyn
   fill(input, 'edited');
   await nextTick();
   click(dialogButton('common.cancel'));
-  await vi.waitFor(() => expect(button('users.discardAction')).toBeDefined());
-  click(button('users.continueEditing'));
-  await vi.waitFor(() => expect(button('users.discardAction')).toBeUndefined());
+  await vi.waitFor(() =>
+    expect(button('sharedForm.discardAction')).toBeDefined(),
+  );
+  click(button('sharedForm.continueEditing'));
+  await vi.waitFor(() =>
+    expect(button('sharedForm.discardAction')).toBeUndefined(),
+  );
   expect(username()?.value).toBe('edited');
   click(dialogButton('common.cancel'));
-  await vi.waitFor(() => expect(button('users.discardAction')).toBeDefined());
-  click(button('users.discardAction'));
+  await vi.waitFor(() =>
+    expect(button('sharedForm.discardAction')).toBeDefined(),
+  );
+  click(button('sharedForm.discardAction'));
   await vi.waitFor(() =>
     expect(document.querySelector('[role=dialog]')).toBeNull(),
   );
@@ -328,9 +335,11 @@ it('改密表单有输入时等待放弃确认后才离开路由', async () => {
   fill(document.querySelectorAll('input').item(0), 'edited');
   await nextTick();
   const navigation = router.push('/next');
-  await vi.waitFor(() => expect(button('users.discardAction')).toBeDefined());
+  await vi.waitFor(() =>
+    expect(button('sharedForm.discardAction')).toBeDefined(),
+  );
   expect(router.currentRoute.value.path).toBe('/');
-  click(button('users.discardAction'));
+  click(button('sharedForm.discardAction'));
   await navigation;
   expect(router.currentRoute.value.path).toBe('/next');
   expect(api.setUserPasswordApi).not.toHaveBeenCalled();
@@ -488,7 +497,9 @@ it('删除末页唯一账号后，自动回查新的最后一页', async () => {
 it('新建账号校验确认密码，重名保留输入，保存时不上传确认字段', async () => {
   store.userRoles = ['admin'];
   api.createUserApi
-    .mockRejectedValueOnce({ response: { data: { code: 40_002 } } })
+    .mockRejectedValueOnce({
+      response: { data: { code: 40_902, message: '用户名已存在' } },
+    })
     .mockResolvedValue(account);
   await mount();
   await vi.waitFor(() => expect(button('users.create')).toBeDefined());
@@ -528,6 +539,11 @@ it('新建账号校验确认密码，重名保留输入，保存时不上传确�
       role: 'user',
       password: ' Ab1234 ',
     }),
+  );
+  await vi.waitFor(() =>
+    expect(document.querySelector('[role=dialog]')?.textContent).toContain(
+      '用户名已存在',
+    ),
   );
   expect(inputs.item(1).value).toBe(' 测试用户 ');
   expect(inputs.item(3).value).toBe(' Ab1234 ');
@@ -599,7 +615,7 @@ it('最后一个启用超管停用被拒绝时重新加载列表，不退出或�
     items: [{ ...account, id: 'self', role: 'super_admin' }],
   });
   api.setUserStatusApi.mockRejectedValue({
-    response: { data: { code: 40_002 } },
+    response: { data: { code: 40_907 } },
   });
   await mount();
   await vi.waitFor(() => expect(accountSwitch()).not.toBeNull());

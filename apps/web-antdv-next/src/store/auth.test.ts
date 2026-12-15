@@ -142,7 +142,7 @@ describe('登录与会话', () => {
     expect(adapter).toHaveBeenCalledTimes(2);
   });
 
-  it.each([40_101, 40_102, 40_402, 50_000])(
+  it.each([40_101, 40_102, 40_402, 50_001])(
     '登录或确认身份失败时不保存半登录状态 (%i)',
     async (code) => {
       const { access, auth, router, user } = await setup();
@@ -224,6 +224,30 @@ describe('登录与会话', () => {
     ]);
   });
 
+  it.each(['/brands/b1', '/users/u2'])(
+    '目标资源不存在时保留当前会话 %s',
+    async (url) => {
+      const { access, router } = await setup();
+      access.setAccessToken('stored');
+      requestClient.instance.defaults.adapter = async (config) =>
+        config.url === '/auth/current'
+          ? response(config, current)
+          : fail(config, 40_402);
+      await router.push('/dashboard');
+      await expect(requestClient.get(url)).rejects.toThrow('请求失败');
+      expect(access.accessToken).toBe('stored');
+    },
+  );
+  it('仅表单接管的重名错误跳过全局提示', async () => {
+    requestClient.instance.defaults.adapter = async (config) =>
+      fail(config, 40_902);
+    await expect(
+      createUserApi({ ...credentials, role: 'user', nickname: '测试' }),
+    ).rejects.toThrow('请求失败');
+    expect(message.error).not.toHaveBeenCalled();
+    await expect(requestClient.post('/users', {})).rejects.toThrow('请求失败');
+    expect(message.error).toHaveBeenCalledTimes(1);
+  });
   it('用户集合接口返回 40402 时，清除已删除操作者的会话', async () => {
     const { access, router } = await setup();
     access.setAccessToken('stored');

@@ -7,11 +7,11 @@ import { Button, message } from 'antdv-next';
 
 import { useVbenForm } from '#/adapter/form';
 import { setUserPasswordApi } from '#/api';
+import { ApiErrorCode, getApiErrorCode } from '#/api/error-codes';
+import { useDiscardGuard } from '#/composables/use-discard-guard';
+import { passwordFields } from '#/forms/account';
 import { $t } from '#/locales';
 import { useAuthStore } from '#/store';
-import { errorCode } from '#/views/users/model';
-import { passwordFields } from '#/views/users/schema';
-import { useDiscardGuard } from '#/views/users/use-discard-guard';
 
 const auth = useAuthStore();
 const access = useAccessStore();
@@ -34,7 +34,10 @@ const [Form, formApi] = useVbenForm({
       message.success($t('users.signInAgain'));
       await auth.logout(false);
     } catch (error) {
-      if (token === access.accessToken && errorCode(error) === 40_402)
+      if (
+        token === access.accessToken &&
+        getApiErrorCode(error) === ApiErrorCode.ResourceNotFound
+      )
         await auth.logout(false);
     } finally {
       saving.value = false;
@@ -62,5 +65,5 @@ defineExpose({ canClose });
       {{ $t('users.changePassword') }}
     </Button>
   </div>
-  <DiscardModal>{{ $t('users.discard') }}</DiscardModal>
+  <DiscardModal>{{ $t('sharedForm.discard') }}</DiscardModal>
 </template>
