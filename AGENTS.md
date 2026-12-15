@@ -1,6 +1,26 @@
 # Anda ERP 前端开发约定
 
-本项目基于 Vue Vben Admin 二次开发，使用 Vue 3、TypeScript 和 antdv-next。唯一前端应用是 `apps/web-antdv-next`。保持单应用结构，优先复用现有组件和适配器。
+本项目基于 Vue Vben Admin 二次开发，使用 Vue 3、TypeScript 和 antdv-next。唯一前端应用是 `apps/web-antdv-next`。保持单应用结构。
+
+**核心原则**
+
+> **Vben 已有的能力优先复用，项目已有的封装优先调用，确实缺少的能力再进行扩展。**
+
+## 项目技能
+
+Anda ERP 业务开发、联调、排错和评审先看 [anda-erp-web](.agents/skills/anda-erp-web/SKILL.md)，再按任务选用下表中的技能。仅修改文档或提交说明时无需加载整套 Vue 技能。
+
+| 工作内容 | 技能 | 在本项目中的用法 |
+| --- | --- | --- |
+| Vue 组件、响应式和数据流 | [vue-best-practices](.agents/skills/vue-best-practices/SKILL.md) | 沿用 Vue 3、TypeScript 和 `<script setup>`，先查已有组件和适配器 |
+| 运行时警告、异步异常、缓存页面 | [vue-debug-guides](.agents/skills/vue-debug-guides/SKILL.md) | 区分 Vue 生命周期、Vben 缓存和请求拦截器的行为 |
+| 组件、Store 和路由测试 | [vue-testing-best-practices](.agents/skills/vue-testing-best-practices/SKILL.md) | 沿用 Vitest、happy-dom 和现有测试初始化方式 |
+
+Pinia、Vue Router 和可复用组合函数的注意事项统一维护在项目专属技能中。
+
+**复用边界**。业务行为以对应模块契约为准，页面遵循本项目设计规范，框架调用以本仓库适配层、已安装版本的类型和实现为准。通用技能中的独立应用示例仅供参考。先查[已有封装与常见冲突](.agents/skills/anda-erp-web/SKILL.md#已有封装与常见冲突)，避免重复初始化或另建一套业务基础设施。
+
+三个通用技能来自 [vuejs-ai/skills 固定版本](https://github.com/vuejs-ai/skills/tree/198f0cd8f7f9c0a3d9b566ccc16de6677519ee78/skills)，保留[上游许可证](.agents/skills/LICENSE)。
 
 ## 实现页面或对接接口前
 
