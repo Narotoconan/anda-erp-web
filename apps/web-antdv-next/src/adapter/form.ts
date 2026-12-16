@@ -9,6 +9,8 @@ import type { ComponentPropsMap, ComponentType } from './component';
 import { setupVbenForm, useVbenForm as useForm, z } from '@vben/common-ui';
 import { $t } from '@vben/locales';
 
+import './form.css';
+
 async function initSetupVbenForm() {
   setupVbenForm<ComponentType>({
     config: {

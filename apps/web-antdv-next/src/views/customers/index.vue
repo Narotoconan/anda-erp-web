@@ -16,7 +16,7 @@ import { Page } from '@vben/common-ui';
 import { Plus } from '@vben/icons';
 import { useAccessStore, useUserStore } from '@vben/stores';
 
-import { Button, Switch, Tag } from 'antdv-next';
+import { Button, Switch, Tag, Tooltip } from 'antdv-next';
 
 import { useVbenForm } from '#/adapter/form';
 import { useVbenVxeGrid } from '#/adapter/vxe-table';
@@ -30,6 +30,11 @@ import { searchFields } from './schema';
 
 defineOptions({ name: 'Customers' });
 
+const avatarColors = [
+  'bg-blue-50 text-blue-800 dark:bg-blue-400/15 dark:text-blue-200',
+  'bg-teal-50 text-teal-800 dark:bg-teal-400/15 dark:text-teal-200',
+  'bg-violet-100 text-violet-800 dark:bg-violet-400/15 dark:text-violet-200',
+];
 const access = useAccessStore();
 const userStore = useUserStore();
 const forbidden = ref(false);
@@ -51,7 +56,8 @@ const [Search, searchApi] = useVbenForm({
   wrapperClass: 'grid-cols-1 md:grid-cols-2 xl:grid-cols-[2fr_1fr_1fr_auto]',
   schema: searchFields(),
   submitOnEnter: true,
-  submitButtonOptions: { content: '查询' },
+  resetButtonOptions: { class: 'erp-reset' },
+  submitButtonOptions: { class: 'erp-query', content: '查询' },
   handleSubmit(values) {
     const keyword = values.keyword?.trim();
     filters.value = {
@@ -77,7 +83,7 @@ const [Grid, gridApi] = useVbenVxeGrid<Customer>({
     height: 'auto',
     size: 'medium',
     rowConfig: { keyField: 'id', isHover: true },
-    cellConfig: { minHeight: 62 },
+    cellConfig: { minHeight: 74 },
     virtualYConfig: { enabled: false },
     headerCellConfig: { height: 48 },
     pagerConfig: { pageSize, pageSizes: [10, 20, 50, 100] },
@@ -104,7 +110,7 @@ const [Grid, gridApi] = useVbenVxeGrid<Customer>({
       {
         field: 'contacts',
         title: '联系人 / 联系方式',
-        minWidth: 360,
+        width: 546,
         align: 'left',
         showOverflow: false,
         slots: { default: 'contacts' },
@@ -236,12 +242,10 @@ onBeforeUnmount(() => {
 <template>
   <Page auto-content-height>
     <div class="flex h-full flex-col gap-4 pb-2">
-      <div class="bg-card rounded-[24px] px-4 pt-5 pb-1 md:px-5">
+      <div class="erp-search-card px-4 pt-5 pb-1 md:px-5">
         <Search />
       </div>
-      <div
-        class="customers-grid bg-card min-h-80 flex-1 overflow-hidden rounded-[24px]"
-      >
+      <div class="erp-list-card min-h-80 flex-1 overflow-hidden">
         <Grid class="h-full">
           <template #toolbar-tools>
             <span
@@ -258,16 +262,16 @@ onBeforeUnmount(() => {
           </template>
           <template #customerType="{ row }">
             <span
-              class="erp-body inline-flex min-w-20 items-center justify-center gap-1.5 rounded-lg border px-2.5 py-0.5 align-middle"
+              class="erp-body inline-flex items-center gap-1.5 rounded-full px-3 py-1 align-middle"
               :class="
                 row.customer_type === 'organization'
-                  ? 'border-blue-900/10 bg-blue-50/80 text-blue-900 dark:border-blue-300/20 dark:bg-blue-400/10 dark:text-blue-200'
-                  : 'border-teal-900/10 bg-teal-50/70 text-teal-900 dark:border-teal-300/20 dark:bg-teal-400/10 dark:text-teal-200'
+                  ? 'bg-blue-50 text-blue-800 dark:bg-blue-400/15 dark:text-blue-200'
+                  : 'bg-teal-50 text-teal-800 dark:bg-teal-400/15 dark:text-teal-200'
               "
             >
               <svg
                 aria-hidden="true"
-                class="size-4 shrink-0 opacity-80"
+                class="size-4 shrink-0"
                 viewBox="0 0 20 20"
                 fill="none"
                 stroke="currentColor"
@@ -292,34 +296,66 @@ onBeforeUnmount(() => {
           <template #contacts="{ row }">
             <ul
               v-if="row.contacts.length"
-              class="contact-cards"
+              class="grid w-full grid-cols-3 gap-x-3.5"
               aria-label="联系人"
             >
               <li
                 v-for="(contact, index) in row.contacts"
                 :key="index"
-                class="bg-card min-w-0 rounded shadow-[0_2px_6px_rgb(0_0_0/0.08)] dark:shadow-[0_2px_6px_rgb(0_0_0/0.24)]"
+                class="min-w-0"
               >
-                <div
-                  v-if="contact.name || contact.description"
-                  class="bg-muted flex items-baseline gap-1.5 rounded-t px-2 py-[3px]"
+                <Tooltip
+                  :trigger="['hover', 'focus']"
+                  :title="
+                    [contact.name, contact.description, contact.contact_info]
+                      .filter(Boolean)
+                      .join(' · ')
+                  "
                 >
-                  <span
-                    v-if="contact.name"
-                    class="erp-body text-foreground min-w-0 truncate font-medium"
-                    :title="contact.name"
-                    >{{ contact.name }}</span>
-                  <span
-                    v-if="contact.description"
-                    class="erp-caption text-muted-foreground min-w-0 truncate"
-                    :class="{ 'ml-auto': contact.name }"
-                    :title="contact.description"
-                    >{{ contact.description }}</span>
-                </div>
-                <span
-                  v-if="contact.contact_info"
-                  class="erp-body text-foreground block px-2 py-1 break-all whitespace-pre-wrap tabular-nums"
-                  >{{ contact.contact_info }}</span>
+                  <div
+                    tabindex="0"
+                    class="flex items-center gap-2 rounded-lg focus-visible:outline-2 focus-visible:outline-primary"
+                  >
+                    <span
+                      aria-hidden="true"
+                      class="flex size-8 shrink-0 items-center justify-center rounded-full font-medium"
+                      :class="avatarColors[index]"
+                    >
+                      <template v-if="contact.name">{{
+                        [...contact.name][0]
+                      }}</template>
+                      <svg
+                        v-else
+                        class="size-4"
+                        viewBox="0 0 20 20"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="1.5"
+                        stroke-linecap="round"
+                      >
+                        <circle cx="10" cy="6.25" r="3.5" />
+                        <path d="M3.5 17c.3-3.2 2.7-5 6.5-5s6.2 1.8 6.5 5" />
+                      </svg>
+                    </span>
+                    <div class="min-w-0 flex-1">
+                      <div class="flex items-baseline gap-2">
+                        <span
+                          class="erp-body truncate font-medium"
+                          :class="{
+                            'max-w-[64%] shrink-0': contact.description,
+                          }"
+                          >{{ contact.name || '未填姓名' }}</span>
+                        <span
+                          v-if="contact.description"
+                          class="erp-caption text-muted-foreground truncate"
+                          >{{ contact.description }}</span>
+                      </div>
+                      <span
+                        class="erp-body text-muted-foreground block truncate tabular-nums"
+                        >{{ contact.contact_info || '—' }}</span>
+                    </div>
+                  </div>
+                </Tooltip>
               </li>
             </ul>
             <span v-else class="text-muted-foreground">—</span>
@@ -333,7 +369,7 @@ onBeforeUnmount(() => {
             </Tag>
             <Switch
               v-else
-              :aria-label="`${row.name} · ${row.code} · ${'状态'}`"
+              :aria-label="`${row.name} · ${row.code} · 状态`"
               :checked="row.status === 'enabled'"
               checked-children="启用"
               un-checked-children="停用"
@@ -345,8 +381,8 @@ onBeforeUnmount(() => {
           </template>
           <template #actions="{ row }">
             <div
-              class="flex items-center gap-1"
-              :class="{ 'justify-center': !allowed }"
+              class="grid items-center justify-items-center gap-1"
+              :class="{ 'grid-cols-3': allowed }"
             >
               <Button type="link" size="small" @click="open('view', row)">
                 查看详情
@@ -395,36 +431,3 @@ onBeforeUnmount(() => {
     />
   </Page>
 </template>
-
-<style scoped>
-.contact-cards {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 140px), 1fr));
-  gap: 8px;
-  width: 100%;
-  max-width: 508px;
-  padding: 0;
-  margin: 0;
-  list-style: none;
-}
-
-.contact-cards > li {
-  width: 100%;
-  max-width: 164px;
-}
-
-.customers-grid :deep(.vxe-grid[data-vben-grid] .vxe-toolbar) {
-  flex-wrap: wrap;
-  height: auto;
-  padding-block: 0.5rem 1rem;
-}
-
-.customers-grid :deep(.vxe-grid--pager-wrapper) {
-  padding-top: 0.75rem;
-}
-
-.customers-grid :deep(.vxe-table--render-default) {
-  --vxe-ui-table-header-background-color: hsl(var(--muted) / 75%);
-  --vxe-ui-table-row-hover-background-color: hsl(var(--primary) / 4%);
-}
-</style>

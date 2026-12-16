@@ -13,7 +13,7 @@ export function searchFields(): VbenFormSchema[] {
       label: '关键词',
       componentProps: {
         allowClear: true,
-        placeholder: '搜索品牌名称、企业名称、编码或备注',
+        placeholder: '品牌名、企业名、编码或备注',
       },
     },
     {

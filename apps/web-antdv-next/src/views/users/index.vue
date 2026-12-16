@@ -55,7 +55,8 @@ const [Search, searchApi] = useVbenForm({
       : 'grid-cols-1 md:grid-cols-2 xl:grid-cols-[repeat(3,minmax(0,1fr))_auto]',
   schema: searchFields(role.value === 'super_admin'),
   submitOnEnter: true,
-  submitButtonOptions: { content: '查询' },
+  resetButtonOptions: { class: 'erp-reset' },
+  submitButtonOptions: { class: 'erp-query', content: '查询' },
   handleSubmit(values) {
     filters.value = cleanFilters(values);
     return load(1);
@@ -108,7 +109,7 @@ const [Grid, gridApi] = useVbenVxeGrid<UserAccount>({
       {
         field: 'created_at',
         title: '创建时间',
-        width: 180,
+        width: 200,
         formatter: ({ cellValue }: { cellValue: string }) =>
           formatApiTime(cellValue),
       },
@@ -227,12 +228,10 @@ onBeforeUnmount(() => {
 <template>
   <Page auto-content-height>
     <div class="flex h-full flex-col gap-4 pb-2">
-      <div class="bg-card rounded-[24px] px-4 pt-5 pb-1 md:px-5">
+      <div class="erp-search-card px-4 pt-5 pb-1 md:px-5">
         <Search />
       </div>
-      <div
-        class="users-grid bg-card min-h-80 flex-1 overflow-hidden rounded-[24px]"
-      >
+      <div class="erp-list-card min-h-80 flex-1 overflow-hidden">
         <Grid class="h-full">
           <template #toolbar-tools>
             <span
@@ -344,18 +343,3 @@ onBeforeUnmount(() => {
     />
   </Page>
 </template>
-
-<style scoped>
-.users-grid :deep(.vxe-grid[data-vben-grid] .vxe-toolbar) {
-  padding-block: 0.5rem 1rem;
-}
-
-.users-grid :deep(.vxe-grid--pager-wrapper) {
-  padding-top: 0.75rem;
-}
-
-.users-grid :deep(.vxe-table--render-default) {
-  --vxe-ui-table-header-background-color: hsl(var(--muted) / 75%);
-  --vxe-ui-table-row-hover-background-color: hsl(var(--primary) / 4%);
-}
-</style>

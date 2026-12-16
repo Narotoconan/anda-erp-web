@@ -30,7 +30,9 @@ import {
 } from '#/api/error-codes';
 import { useDiscardGuard } from '#/composables/use-discard-guard';
 import { editorModalOptions } from '#/forms/editor';
-import { discardPrompt, statusLabels, unchangedMessage } from '#/forms/labels';
+import { discardPrompt, unchangedMessage } from '#/forms/labels';
+import RecordStatus from '#/forms/record-status.vue';
+import RecordSummary from '#/forms/record-summary.vue';
 import { formatApiTime } from '#/utils/format-api-time';
 
 import ContactEditor from './contact-editor.vue';
@@ -75,6 +77,7 @@ const busy = ref(false);
 const conflict = ref<string>();
 const invalidTarget = ref(false);
 const editing = action === 'create' || action === 'edit';
+const changingStatus = action === 'enable' || action === 'disable';
 const destructive = action === 'disable' || action === 'delete';
 const contacts = ref<CustomerContact[]>(
   (target?.contacts ?? []).map((row) => ({ ...row })),
@@ -121,7 +124,7 @@ const { canClose, DiscardModal } = useDiscardGuard(
 const [Modal, modalApi] = useVbenModal({
   closeOnClickModal: false,
   fullscreenButton: false,
-  ...editorModalOptions(editing),
+  ...editorModalOptions(editing, changingStatus),
   onBeforeClose: canClose,
   onOpenChange(open) {
     if (!open) emit('close');
@@ -218,17 +221,19 @@ function confirm() {
 </script>
 
 <template>
-  <Modal :title="dialogTitles[action]" :closable="!busy">
-    <div
+  <Modal
+    :title="
+      changingStatus ? `${dialogTitles[action]}客户？` : dialogTitles[action]
+    "
+    :closable="!busy"
+  >
+    <RecordSummary
       v-if="target && !editing"
-      class="bg-muted mb-4 rounded-md px-4 py-3 break-all"
-    >
-      <div class="erp-body">{{ target.code }} · {{ target.name }}</div>
-      <div class="erp-body text-muted-foreground mt-1">
-        {{ customerTypeLabels[target.customer_type] }} ·
-        {{ statusLabels[target.status] }}
-      </div>
-    </div>
+      :name="target.name"
+      :detail="`${target.code} · ${customerTypeLabels[target.customer_type]}`"
+      :status="target.status"
+      :notice="changingStatus && !invalidTarget ? notices[action] : undefined"
+    />
     <Alert
       v-if="invalidTarget"
       type="error"
@@ -236,7 +241,7 @@ function confirm() {
       title="客户已不存在或你无权操作，请返回列表核对。"
     />
     <Alert
-      v-else-if="target && !editing && action !== 'view'"
+      v-else-if="!changingStatus && target && !editing && action !== 'view'"
       :type="destructive ? 'warning' : 'info'"
       show-icon
       :title="notices[action]"
@@ -267,20 +272,11 @@ function confirm() {
       <section class="bg-card rounded-2xl p-4 shadow-sm sm:p-5">
         <div class="mb-4 flex flex-wrap items-center justify-between gap-2">
           <h3 class="erp-section-title">基本资料</h3>
-          <div
+          <RecordStatus
             v-if="target"
-            class="erp-caption text-muted-foreground flex items-center gap-3"
-          >
-            <span class="tabular-nums">{{ target.code }}</span>
-            <span class="inline-flex items-center gap-1.5"><span
-                class="size-1.5 rounded-full"
-                :class="
-                  target.status === 'enabled'
-                    ? 'bg-emerald-500'
-                    : 'bg-muted-foreground'
-                "
-              ></span>{{ statusLabels[target.status] }}</span>
-          </div>
+            :status="target.status"
+            :code="target.code"
+          />
         </div>
         <Form :inert="busy || invalidTarget" />
         <p v-if="!target" class="erp-caption text-muted-foreground mt-3">

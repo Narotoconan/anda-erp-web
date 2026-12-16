@@ -279,6 +279,9 @@ it.each(['enabled', 'disabled'] as const)(
     click(toggle());
     const action = status === 'enabled' ? '停用' : '启用';
     await vi.waitFor(() => expect(dialogButton(action)).toBeDefined());
+    const summary = document.querySelector('[role=dialog]')?.textContent;
+    expect(summary).toContain(`${action}品牌？`);
+    expect(summary).toContain(status === 'enabled' ? '已启用' : '已停用');
     expect(api.setBrandStatusApi).not.toHaveBeenCalled();
     click(dialogButton(action));
     await vi.waitFor(() =>
@@ -293,14 +296,12 @@ it('按企业名称查询，移除首尾空白', async () => {
   await mount();
   await vi.waitFor(() =>
     expect(
-      document.querySelector(
-        'input[placeholder="搜索品牌名称、企业名称、编码或备注"]',
-      ),
+      document.querySelector('input[placeholder="品牌名、企业名、编码或备注"]'),
     ).toBeTruthy(),
   );
   fill(
     document.querySelector<HTMLInputElement>(
-      'input[placeholder="搜索品牌名称、企业名称、编码或备注"]',
+      'input[placeholder="品牌名、企业名、编码或备注"]',
     ),
     ' 原企业 ',
   );
@@ -343,7 +344,7 @@ it('工具栏默认隐藏全屏，刷新保留已提交的筛选条件', async (
   await vi.waitFor(() => expect(button('查看详情')).toBeDefined());
   fill(
     document.querySelector<HTMLInputElement>(
-      'input[placeholder="搜索品牌名称、企业名称、编码或备注"]',
+      'input[placeholder="品牌名、企业名、编码或备注"]',
     ),
     '淮海',
   );

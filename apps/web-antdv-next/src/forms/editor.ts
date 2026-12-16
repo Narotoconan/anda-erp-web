@@ -1,8 +1,22 @@
 import type { VbenFormSchema } from '#/adapter/form';
 
+import { h } from 'vue';
+
+import RecordStatus from './record-status.vue';
+
 import './editor.css';
 
-export function editorModalOptions(editing: boolean) {
+export function editorModalOptions(editing: boolean, changingStatus = false) {
+  if (changingStatus)
+    return {
+      class:
+        'erp-status-dialog w-[400px] max-w-[calc(100vw-32px)] overflow-hidden rounded-[24px]!',
+      centered: true,
+      bordered: false,
+      headerClass: 'px-10 pt-6 pb-4',
+      contentClass: 'min-h-0 px-5 pt-0 pb-1',
+      footerClass: 'erp-status-footer gap-3 px-5 pt-5 pb-5',
+    };
   if (!editing) return { contentClass: 'min-h-0 px-5 pb-5' };
   return {
     class:
@@ -20,13 +34,15 @@ export type EditorField = Group['children'][number];
 export function editorGroup(
   title: string,
   children: EditorField[],
-  extra?: string,
+  record?: { status: 'disabled' | 'enabled'; code?: string },
 ): Group {
   return {
     type: 'group',
     title,
     children,
-    extra,
+    extra: record
+      ? () => h(RecordStatus, { status: record.status, code: record.code })
+      : undefined,
     collapsible: false,
     formItemClass: 'bg-card rounded-2xl p-4 shadow-sm sm:p-5',
     wrapperClass: 'grid-cols-1 gap-4 sm:grid-cols-2',

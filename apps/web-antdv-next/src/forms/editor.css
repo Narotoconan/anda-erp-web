@@ -28,3 +28,21 @@
   padding-inline: 18px;
   border-radius: 18px;
 }
+
+.erp-status-dialog [data-slot='dialog-title'] {
+  text-align: center;
+}
+
+.erp-status-footer .ant-btn {
+  flex: 1;
+  height: 40px;
+  margin: 0;
+  border-radius: 20px;
+  box-shadow: none;
+}
+
+.erp-status-footer .ant-btn-default:not(:hover, :active) {
+  color: hsl(var(--foreground));
+  background-color: hsl(var(--muted));
+  border-color: transparent;
+}

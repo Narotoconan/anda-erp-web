@@ -27,12 +27,8 @@ import {
 import { useDiscardGuard } from '#/composables/use-discard-guard';
 import { passwordFields } from '#/forms/account';
 import { editorGroup, editorModalOptions } from '#/forms/editor';
-import {
-  discardPrompt,
-  roleLabels,
-  statusLabels,
-  unchangedMessage,
-} from '#/forms/labels';
+import { discardPrompt, roleLabels, unchangedMessage } from '#/forms/labels';
+import RecordSummary from '#/forms/record-summary.vue';
 import { useAuthStore } from '#/store';
 
 import { canManage, canReset, profileChanges } from './model';
@@ -65,6 +61,7 @@ const self = target?.id === users.userInfo?.userId;
 const busy = ref(false);
 const invalidTarget = ref(false);
 const isProfile = action === 'create' || action === 'edit';
+const changingStatus = action === 'enable' || action === 'disable';
 const destructive = action === 'disable' || action === 'delete';
 function buildSchema() {
   if (action === 'reset') return passwordFields(false);
@@ -74,7 +71,7 @@ function buildSchema() {
       ...editorGroup(
         '账号资料',
         profileFields(users.userRoles.includes('super_admin'), target),
-        target ? statusLabels[target.status] : undefined,
+        target ? { status: target.status } : undefined,
       ),
       wrapperClass: 'grid-cols-1 gap-x-4 gap-y-0 sm:grid-cols-2',
     },
@@ -110,7 +107,7 @@ const { canClose, DiscardModal } = useDiscardGuard(
 const [Modal, modalApi] = useVbenModal({
   closeOnClickModal: false,
   fullscreenButton: false,
-  ...editorModalOptions(isProfile),
+  ...editorModalOptions(isProfile, changingStatus),
   onBeforeClose: canClose,
   onOpenChange(open) {
     if (!open) emit('close');
@@ -222,17 +219,19 @@ function confirm() {
 </script>
 
 <template>
-  <Modal :title="dialogTitles[action]" :closable="!busy">
-    <div
+  <Modal
+    :title="
+      changingStatus ? `${dialogTitles[action]}账号？` : dialogTitles[action]
+    "
+    :closable="!busy"
+  >
+    <RecordSummary
       v-if="target && !isProfile"
-      class="bg-muted mb-4 rounded-md px-4 py-3 break-all"
-    >
-      <div class="erp-body">{{ target.username }} · {{ target.nickname }}</div>
-      <div class="erp-body text-muted-foreground mt-1">
-        {{ roleLabels[target.role] }} ·
-        {{ statusLabels[target.status] }}
-      </div>
-    </div>
+      :name="target.username"
+      :detail="`${target.nickname} · ${roleLabels[target.role]}`"
+      :status="target.status"
+      :notice="changingStatus && !invalidTarget ? notices[action] : undefined"
+    />
     <Alert
       v-if="invalidTarget"
       type="error"
@@ -240,7 +239,7 @@ function confirm() {
       title="账号已不存在或你无权操作，请返回列表核对。"
     />
     <Alert
-      v-else-if="target && !isProfile"
+      v-else-if="!changingStatus && target && !isProfile"
       :type="destructive ? 'warning' : 'info'"
       show-icon
       :title="notices[action]"

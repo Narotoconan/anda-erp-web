@@ -69,7 +69,7 @@ export function customerFields(target?: Customer): VbenFormSchema[] {
         block: true,
         class: 'customer-type-picker',
       },
-      defaultValue: target?.customer_type,
+      defaultValue: target?.customer_type ?? 'organization',
       rules: 'selectRequired',
     },
   ];

@@ -1,0 +1,45 @@
+/* 仅调整弹窗里的可编辑控件，保留组件自身的错误、警告和禁用样式。 */
+[data-slot='dialog-content'] {
+  --erp-field-border: #d5d5d5;
+  --erp-field-hover: #bdbdbd;
+  --erp-field-hint: hsl(var(--foreground) / 72%);
+}
+
+.dark [data-slot='dialog-content'] {
+  --erp-field-border: #505050;
+  --erp-field-hover: #707070;
+}
+
+[data-slot='dialog-content']
+  :where(.ant-input-outlined, .ant-select-outlined, input.border-input):not(
+    :disabled,
+    [aria-disabled='true'],
+    [aria-invalid='true'],
+    .ant-select-disabled,
+    .ant-input-disabled,
+    .ant-input-affix-wrapper-disabled,
+    .ant-input-status-error,
+    .ant-input-status-warning,
+    .ant-select-status-error,
+    .ant-select-status-warning,
+    :has([aria-invalid='true'])
+  ) {
+  border-color: var(--erp-field-border);
+
+  &:hover {
+    border-color: var(--erp-field-hover);
+  }
+
+  &:focus-within,
+  &.ant-select-focused {
+    border-color: hsl(var(--primary));
+  }
+}
+
+[data-slot='dialog-content'] :is(input, textarea):enabled::placeholder,
+[data-slot='dialog-content']
+  .ant-select:not(.ant-select-disabled)
+  .ant-select-placeholder {
+  color: var(--erp-field-hint);
+  opacity: 1;
+}

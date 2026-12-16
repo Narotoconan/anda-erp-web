@@ -46,6 +46,7 @@ vi.mock('antdv-next', async () => {
   const { default: Dropdown } = await import('antdv-next/dist/dropdown/index');
   const { default: Switch } = await import('antdv-next/dist/switch/index');
   const { default: Modal } = await import('antdv-next/dist/modal/index');
+  const { default: Tooltip } = await import('antdv-next/dist/tooltip/index');
   const { default: Tag } = await import('antdv-next/dist/tag/index');
   const { default: theme } = await import('antdv-next/dist/theme/index');
   const { default: Descriptions, ...descriptions } =
@@ -61,6 +62,7 @@ vi.mock('antdv-next', async () => {
     Modal,
     Switch,
     Tag,
+    Tooltip,
     theme,
     message: { success: vi.fn(), info: vi.fn() },
   };
@@ -183,6 +185,9 @@ it('普通用户查看完整联系人，无写入入口', async () => {
   await vi.waitFor(() => expect(button('查看详情')).toBeDefined());
   expect(button('编辑')).toBeUndefined();
   expect(button('新建客户')).toBeUndefined();
+  expect(
+    document.querySelector('.vxe-table--main-wrapper tbody')?.textContent,
+  ).toContain('个人');
   expect(document.querySelector('[role=switch]')).toBeNull();
   click(button('查看详情'));
   await vi.waitFor(() =>
@@ -301,6 +306,9 @@ it.each(['enabled', 'disabled'] as const)(
     click(toggle());
     const action = status === 'enabled' ? '停用' : '启用';
     await vi.waitFor(() => expect(dialogButton(action)).toBeDefined());
+    const summary = document.querySelector('[role=dialog]')?.textContent;
+    expect(summary).toContain(`${action}客户？`);
+    expect(summary).toContain(status === 'enabled' ? '已启用' : '已停用');
     expect(api.setCustomerStatusApi).not.toHaveBeenCalled();
     click(dialogButton(action));
     await vi.waitFor(() =>
@@ -321,7 +329,34 @@ function selectType(type: string) {
   );
   click(label?.querySelector<HTMLInputElement>('input'));
 }
-it('新建个人客户允许同名，类型必选，省略空联系人行', async () => {
+it('新建客户默认选中单位，填写名称后可直接保存', async () => {
+  await mount();
+  click(button('新建客户'));
+  await vi.waitFor(() =>
+    expect(
+      document
+        .querySelector('[role=dialog] input[type="radio"]:checked')
+        ?.closest('label')
+        ?.textContent?.trim(),
+    ).toBe('单位'),
+  );
+  fill(
+    document.querySelector<HTMLInputElement>(
+      '[role=dialog] input[placeholder="请输入 2–50 个字符"]',
+    ),
+    '单位甲',
+  );
+  click(dialogButton('保存客户'));
+  await vi.waitFor(() =>
+    expect(api.createCustomerApi).toHaveBeenCalledWith({
+      name: '单位甲',
+      customer_type: 'organization',
+      contacts: [],
+    }),
+  );
+});
+
+it('新建时可切换到个人，允许同名并省略空联系人行', async () => {
   await mount();
   await vi.waitFor(() => expect(button('新建客户')).toBeDefined());
   click(button('新建客户'));
@@ -331,11 +366,6 @@ it('新建个人客户允许同名，类型必选，省略空联系人行', asyn
     );
   await vi.waitFor(() => expect(input()).toBeTruthy());
   fill(input(), ' 客户甲 ');
-  click(dialogButton('保存客户'));
-  await vi.waitFor(() =>
-    expect(document.body.textContent).toContain('请选择客户类型'),
-  );
-  expect(api.createCustomerApi).not.toHaveBeenCalled();
   selectType('individual');
   click(dialogButton('添加联系人'));
   await nextTick();
@@ -377,12 +407,13 @@ it('按客户编码查询并刷新保留条件', async () => {
   );
 });
 
-it('联系人列按顺序分卡展示，保留描述和联系方式原文', async () => {
+it('单位客户横排展示三位联系人，保留原文并处理缺失字段', async () => {
   api.getCustomersApi.mockResolvedValueOnce({
     ...page,
     items: [
       {
         ...customer,
+        customer_type: 'organization',
         contacts: [
           ...customer.contacts,
           { description: '收货' },
@@ -392,16 +423,23 @@ it('联系人列按顺序分卡展示，保留描述和联系方式原文', asyn
     ],
   });
   await mount();
-  const cards = () =>
+  const entries = () =>
     document.querySelectorAll(
       '.vxe-table--main-wrapper [aria-label="联系人"] > li',
     );
-  await vi.waitFor(() => expect(cards()).toHaveLength(3));
-  expect(cards()[0]?.firstElementChild?.textContent).toContain('小王');
-  expect(cards()[0]?.firstElementChild?.textContent).toContain('采购');
-  expect(cards()[0]?.lastElementChild?.textContent).toBe('001-23');
-  expect(cards()[1]?.textContent).toBe('收货');
-  expect(cards()[2]?.textContent).toBe('001 02-3');
+  await vi.waitFor(() => expect(entries()).toHaveLength(3));
+  expect(
+    document.querySelector('.vxe-table--main-wrapper tbody')?.textContent,
+  ).toContain('单位');
+  const [first, second, third] = entries();
+  expect(first?.textContent).toContain('小王');
+  expect(first?.textContent).toContain('采购');
+  expect(first?.textContent).toContain('001-23');
+  expect(second?.textContent).toContain('收货');
+  expect(second?.textContent).toContain('—');
+  expect(third?.textContent).toContain('未填姓名');
+  expect(third?.textContent).toContain('001 02-3');
+  expect(third?.querySelector('[tabindex="0"]')).toBeTruthy();
 });
 it('没有联系人时显示占位符', async () => {
   api.getCustomersApi.mockResolvedValueOnce({

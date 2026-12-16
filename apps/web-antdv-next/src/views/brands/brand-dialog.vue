@@ -25,7 +25,8 @@ import {
 } from '#/api/error-codes';
 import { useDiscardGuard } from '#/composables/use-discard-guard';
 import { editorGroup, editorModalOptions } from '#/forms/editor';
-import { discardPrompt, statusLabels, unchangedMessage } from '#/forms/labels';
+import { discardPrompt, unchangedMessage } from '#/forms/labels';
+import RecordSummary from '#/forms/record-summary.vue';
 import { formatApiTime } from '#/utils/format-api-time';
 
 import { brandChanges, canWrite, normalizeBrand } from './model';
@@ -66,15 +67,10 @@ const busy = ref(false);
 const conflict = ref<string>();
 const invalidTarget = ref(false);
 const editing = action === 'create' || action === 'edit';
+const changingStatus = action === 'enable' || action === 'disable';
 const destructive = action === 'disable' || action === 'delete';
 const schema = editing
-  ? [
-      editorGroup(
-        '品牌资料',
-        brandFields(target),
-        target ? `${target.code} · ${statusLabels[target.status]}` : undefined,
-      ),
-    ]
+  ? [editorGroup('品牌资料', brandFields(target), target)]
   : [];
 const [Form, formApi] = useVbenForm({
   commonConfig: {
@@ -100,7 +96,7 @@ const { canClose, DiscardModal } = useDiscardGuard(
 const [Modal, modalApi] = useVbenModal({
   closeOnClickModal: false,
   fullscreenButton: false,
-  ...editorModalOptions(editing),
+  ...editorModalOptions(editing, changingStatus),
   onBeforeClose: canClose,
   onOpenChange(open) {
     if (!open) emit('close');
@@ -189,16 +185,19 @@ function confirm() {
 </script>
 
 <template>
-  <Modal :title="dialogTitles[action]" :closable="!busy">
-    <div
+  <Modal
+    :title="
+      changingStatus ? `${dialogTitles[action]}品牌？` : dialogTitles[action]
+    "
+    :closable="!busy"
+  >
+    <RecordSummary
       v-if="target && !editing"
-      class="bg-muted mb-4 rounded-md px-4 py-3 break-all"
-    >
-      <div class="erp-body">{{ target.code }} · {{ target.name }}</div>
-      <div class="erp-body text-muted-foreground mt-1">
-        {{ statusLabels[target.status] }}
-      </div>
-    </div>
+      :name="target.name"
+      :detail="target.code"
+      :status="target.status"
+      :notice="changingStatus && !invalidTarget ? notices[action] : undefined"
+    />
     <Alert
       v-if="invalidTarget"
       type="error"
@@ -206,7 +205,7 @@ function confirm() {
       title="品牌已不存在或你无权操作，请返回列表核对。"
     />
     <Alert
-      v-else-if="target && !editing && action !== 'view'"
+      v-else-if="!changingStatus && target && !editing && action !== 'view'"
       :type="destructive ? 'warning' : 'info'"
       show-icon
       :title="notices[action]"
