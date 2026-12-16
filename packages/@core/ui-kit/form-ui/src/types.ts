@@ -73,6 +73,8 @@ export type FormItemClassType =
 export interface FormFieldOptions {
   asyncDebounceMs?: number;
   validateOn?: readonly FormValidationTrigger[];
+  /** 依赖变化生成新校验规则时，重新校验已填写的字段。 */
+  validateOnDependenciesChange?: boolean;
 }
 
 export type FormValidationTrigger = 'blur' | 'change';

@@ -11,7 +11,6 @@ import { notification } from 'antdv-next';
 import { defineStore } from 'pinia';
 
 import { getUserInfoApi, loginApi } from '#/api';
-import { $t } from '#/locales';
 import { resetRoutes } from '#/router';
 
 export const useAuthStore = defineStore('auth', () => {
@@ -32,9 +31,9 @@ export const useAuthStore = defineStore('auth', () => {
       accessStore.setAccessToken(token);
       await router.replace(preferences.app.defaultHomePath);
       notification.success({
-        description: `${$t('authentication.loginSuccessDesc')}：${user.realName}`,
+        description: `欢迎回来：${user.realName}`,
         duration: 3,
-        title: $t('authentication.loginSuccess'),
+        title: '登录成功',
       });
     } finally {
       loginLoading.value = false;

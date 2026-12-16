@@ -78,6 +78,37 @@ afterEach(() => {
 });
 
 describe('useVbenForm integration', () => {
+  it('replaces identical field help with the validation error and restores it after correction', async () => {
+    const [Form, formApi] = useVbenForm({
+      schema: [
+        {
+          component: TestInput,
+          fieldName: 'password',
+          description: 'Password rules',
+        },
+      ],
+      showDefaultActions: false,
+    });
+    const wrapper = mount(Form);
+    wrappers.push(wrapper);
+    await flushPromises();
+    const hint = '[data-slot="form-description"]';
+    const error = '[data-slot="form-message"]';
+    expect(wrapper.get(hint).text()).toBe('Password rules');
+    await formApi.setFieldError('password', 'Password rules');
+    await flushPromises();
+    expect(wrapper.findAll(hint)).toHaveLength(0);
+    expect(wrapper.get(error).text()).toBe('Password rules');
+    await formApi.setFieldError('password', 'Another error');
+    await flushPromises();
+    expect(wrapper.get(hint).text()).toBe('Password rules');
+    expect(wrapper.get(error).text()).toBe('Another error');
+    await formApi.setFieldError('password');
+    await flushPromises();
+    expect(wrapper.get(hint).text()).toBe('Password rules');
+    expect(wrapper.findAll(error)).toHaveLength(0);
+  });
+
   it('provides empty defaults for native zod string formats', async () => {
     const [Form, formApi] = useVbenForm({
       schema: [
@@ -987,12 +1018,14 @@ describe('useVbenForm integration', () => {
     expect(wrapper.text()).not.toContain('Name is required');
 
     await input.trigger('blur');
-    await flushPromises();
-    expect(wrapper.text()).toContain('Name is required');
+    await vi.waitFor(() =>
+      expect(wrapper.text()).toContain('Name is required'),
+    );
 
     await input.setValue('Ada');
-    await flushPromises();
-    expect(wrapper.text()).not.toContain('Name is required');
+    await vi.waitFor(() =>
+      expect(wrapper.text()).not.toContain('Name is required'),
+    );
 
     await input.trigger('blur');
     await flushPromises();
@@ -1093,9 +1126,7 @@ describe('useVbenForm integration', () => {
 
     await formApi.setFieldValue('name', ' raw ');
     await wrapper.get('form').trigger('submit');
-    await flushPromises();
-
-    expect(onSubmit).toHaveBeenCalledOnce();
+    await vi.waitFor(() => expect(onSubmit).toHaveBeenCalledOnce());
     expect(onSubmit).toHaveBeenCalledWith(undefined);
   });
 

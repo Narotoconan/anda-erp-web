@@ -46,7 +46,6 @@ vi.mock('antdv-next', async () => {
   const { default: Button } = await import('antdv-next/dist/button/index');
   const { default: ConfigProvider } =
     await import('antdv-next/dist/config-provider/index');
-  const { default: Dropdown } = await import('antdv-next/dist/dropdown/index');
   const { default: Switch } = await import('antdv-next/dist/switch/index');
   const { default: Modal } = await import('antdv-next/dist/modal/index');
   const { default: Tag } = await import('antdv-next/dist/tag/index');
@@ -59,7 +58,6 @@ vi.mock('antdv-next', async () => {
     Button,
     ConfigProvider,
     Descriptions,
-    Dropdown,
     Modal,
     Switch,
     Tag,
@@ -73,7 +71,7 @@ vi.mock('@vben/stores', async (original) => ({
   useAccessStore: () => ({ accessToken: 'test' }),
   useUserStore: () => store,
 }));
-vi.mock('#/locales', () => ({ $t: (key: string) => key }));
+
 vi.mock('@vben/locales', async (original) => ({
   ...(await original<typeof import('@vben/locales')>()),
   $t: (key: string) => key,
@@ -89,6 +87,7 @@ const account: UserAccount = {
   updated_at: '2026-01-01 10:00:00',
 };
 const page = { items: [account], total: 1, total_pages: 1 };
+const disabledPage = { ...page, items: [{ ...account, status: 'disabled' }] };
 let app: ReturnType<typeof createApp> | undefined;
 
 beforeAll(async () => {
@@ -133,18 +132,7 @@ function click(element: HTMLElement | null | undefined) {
 
 function button(text: string) {
   return [...document.querySelectorAll('button')].find(
-    (el) => el.textContent?.trim() === text,
-  );
-}
-
-async function showMenu() {
-  click(button('users.more'));
-  await vi.waitFor(() => expect(menuItem('users.delete')).toBeDefined());
-}
-
-function menuItem(label: string) {
-  return [...document.querySelectorAll<HTMLElement>('[role=menuitem]')].find(
-    (item) => item.textContent?.trim() === label,
+    (el) => el.textContent?.replaceAll(/\s/g, '') === text,
   );
 }
 
@@ -155,7 +143,7 @@ function accountSwitch() {
 function dialogButton(text: string) {
   return [
     ...document.querySelectorAll<HTMLButtonElement>('[role=dialog] button'),
-  ].find((el) => el.textContent?.trim() === text);
+  ].find((el) => el.textContent?.replaceAll(/\s/g, '') === text);
 }
 
 function fill(input: HTMLInputElement, value: string) {
@@ -170,27 +158,14 @@ it('列设置锁定首列和操作列，按登录用户恢复显隐和顺序', a
         '.vxe-table--main-wrapper .vxe-header--column',
       ),
     ].map((cell) => cell.textContent?.trim());
-  const defaults = [
-    'authentication.username',
-    'page.auth.nickname',
-    'page.auth.role',
-    'users.status',
-    'users.created',
-    'users.actions',
-  ];
-  const custom = [
-    'authentication.username',
-    'users.status',
-    'page.auth.role',
-    'users.created',
-    'users.actions',
-  ];
+  const defaults = ['账号', '昵称', '角色', '账号状态', '创建时间', '操作'];
+  const custom = ['账号', '账号状态', '角色', '创建时间', '操作'];
   async function openList(userId: string, expected: string[]) {
     app?.unmount();
     document.body.replaceChildren();
     store.userInfo.userId = userId;
     await mount();
-    await vi.waitFor(() => expect(button('users.edit')).toBeDefined());
+    await vi.waitFor(() => expect(button('编辑')).toBeDefined());
     await vi.waitFor(() => expect(headers()).toEqual(expected));
   }
   await openList('self', defaults);
@@ -210,7 +185,7 @@ it('列设置锁定首列和操作列，按登录用户恢复显隐和顺序', a
   click(
     nickname?.querySelector<HTMLElement>('.vxe-table-custom--checkbox-option'),
   );
-  await vi.waitFor(() => expect(headers()).not.toContain('page.auth.nickname'));
+  await vi.waitFor(() => expect(headers()).not.toContain('昵称'));
   assert.isDefined(role);
   assert.isDefined(status);
   const dragHandle = role.querySelector('.vxe-table-custom--sort-btn');
@@ -231,6 +206,12 @@ it('拖动表头保存列宽，恢复默认后清除调整', async () => {
       return this.classList.contains('vxe-table') ? 900 : 0;
     },
   );
+  // VXE 在布局更新完成后才持久化，重新挂载前需等到对应账号的配置写入或清除。
+  const hasStoredSettings = () =>
+    Object.values(localStorage).some(
+      (value) =>
+        typeof value === 'string' && value.includes(':grid:self:users"'),
+    );
   const width = () =>
     document
       .querySelector<HTMLElement>('.vxe-table--main-wrapper thead')
@@ -246,6 +227,7 @@ it('拖动表头保存列宽，恢复默认后清除调整', async () => {
   document.dispatchEvent(new MouseEvent('mousemove', { clientX: 200 }));
   document.dispatchEvent(new MouseEvent('mouseup'));
   await vi.waitFor(() => expect(width()).toBe('382px'));
+  await vi.waitFor(() => expect(hasStoredSettings()).toBe(true));
   app?.unmount();
   await mount();
   await vi.waitFor(() => expect(width()).toBe('382px'));
@@ -263,6 +245,7 @@ it('拖动表头保存列宽，恢复默认后清除调整', async () => {
   await vi.waitFor(() => expect(confirm()).not.toBeNull());
   click(confirm());
   await vi.waitFor(() => expect(width()).toBe('182px'));
+  await vi.waitFor(() => expect(hasStoredSettings()).toBe(false));
   app?.unmount();
   await mount();
   await vi.waitFor(() => expect(width()).toBe('182px'));
@@ -270,8 +253,8 @@ it('拖动表头保存列宽，恢复默认后清除调整', async () => {
 
 it('拖动标题栏可以移动用户弹窗，取消后关闭', async () => {
   await mount();
-  click(button('users.create'));
-  await vi.waitFor(() => expect(dialogButton('users.save')).toBeDefined());
+  click(button('新建账号'));
+  await vi.waitFor(() => expect(dialogButton('保存')).toBeDefined());
   const dialog = document.querySelector<HTMLElement>('[role=dialog]');
   assert.isOk(dialog);
   const handle = dialog.querySelector('.cursor-move');
@@ -289,8 +272,13 @@ it('拖动标题栏可以移动用户弹窗，取消后关闭', async () => {
     new MouseEvent('mousemove', { clientX: 50, clientY: 30 }),
   );
   document.dispatchEvent(new MouseEvent('mouseup'));
-  expect(dialog.style.transform).toBe('translate(40px, 20px)');
-  click(dialogButton('common.cancel'));
+  expect(dialog.style.transform).toBe('translate(40px, calc(-50% + 20px))');
+  expect(
+    [...dialog.querySelectorAll('.form-group-title')].map((el) =>
+      el.textContent?.trim(),
+    ),
+  ).toEqual(['账号资料', '登录密码']);
+  click(dialogButton('取消'));
   await vi.waitFor(() =>
     expect(document.querySelector('[role=dialog]')).toBeNull(),
   );
@@ -298,7 +286,7 @@ it('拖动标题栏可以移动用户弹窗，取消后关闭', async () => {
 
 it('取消放弃修改后保留新用户输入，确认后才关闭表单', async () => {
   await mount();
-  click(button('users.create'));
+  click(button('新建账号'));
   const username = () =>
     document.querySelector<HTMLInputElement>('[role=dialog] input');
   await vi.waitFor(() => expect(username()).not.toBeNull());
@@ -306,20 +294,14 @@ it('取消放弃修改后保留新用户输入，确认后才关闭表单', asyn
   assert.isOk(input);
   fill(input, 'edited');
   await nextTick();
-  click(dialogButton('common.cancel'));
-  await vi.waitFor(() =>
-    expect(button('sharedForm.discardAction')).toBeDefined(),
-  );
-  click(button('sharedForm.continueEditing'));
-  await vi.waitFor(() =>
-    expect(button('sharedForm.discardAction')).toBeUndefined(),
-  );
+  click(dialogButton('取消'));
+  await vi.waitFor(() => expect(button('放弃修改')).toBeDefined());
+  click(button('继续编辑'));
+  await vi.waitFor(() => expect(button('放弃修改')).toBeUndefined());
   expect(username()?.value).toBe('edited');
-  click(dialogButton('common.cancel'));
-  await vi.waitFor(() =>
-    expect(button('sharedForm.discardAction')).toBeDefined(),
-  );
-  click(button('sharedForm.discardAction'));
+  click(dialogButton('取消'));
+  await vi.waitFor(() => expect(button('放弃修改')).toBeDefined());
+  click(button('放弃修改'));
   await vi.waitFor(() =>
     expect(document.querySelector('[role=dialog]')).toBeNull(),
   );
@@ -335,11 +317,9 @@ it('改密表单有输入时等待放弃确认后才离开路由', async () => {
   fill(document.querySelectorAll('input').item(0), 'edited');
   await nextTick();
   const navigation = router.push('/next');
-  await vi.waitFor(() =>
-    expect(button('sharedForm.discardAction')).toBeDefined(),
-  );
+  await vi.waitFor(() => expect(button('放弃修改')).toBeDefined());
   expect(router.currentRoute.value.path).toBe('/');
-  click(button('sharedForm.discardAction'));
+  click(button('放弃修改'));
   await navigation;
   expect(router.currentRoute.value.path).toBe('/next');
   expect(api.setUserPasswordApi).not.toHaveBeenCalled();
@@ -390,19 +370,19 @@ it('权限与字段边界符合账号规则', () => {
   });
 });
 
-it('用户名只展示文本，更多菜单不提供详情，编辑目标已删除时刷新列表', async () => {
+it('用户名只展示文本，直接展示可用操作，编辑目标已删除时刷新列表', async () => {
   api.getUserApi.mockRejectedValueOnce({
     response: { data: { code: 40_402 } },
   });
   await mount();
-  await vi.waitFor(() => expect(button('users.edit')).toBeDefined());
+  await vi.waitFor(() => expect(button('编辑')).toBeDefined());
   expect(document.body.textContent).toContain('demo');
   expect(button('demo')).toBeUndefined();
-  await showMenu();
-  expect(menuItem('users.detail')).toBeUndefined();
-  click(button('users.more'));
+  expect(button('重置密码')).toBeDefined();
+  expect(button('删除')).toBeUndefined();
+  expect(document.querySelector('button[aria-haspopup="menu"]')).toBeNull();
   expect(api.getUserApi).not.toHaveBeenCalled();
-  click(button('users.edit'));
+  click(button('编辑'));
   await vi.waitFor(() => expect(api.getUsersApi).toHaveBeenCalledTimes(2));
   expect(logout).not.toHaveBeenCalled();
   expect(document.querySelector('[role=dialog]')).toBeNull();
@@ -418,16 +398,15 @@ it('管理员仅展示普通账号，编辑先加载详情且仅提交变化的�
     ],
   });
   await mount();
-  await vi.waitFor(() => expect(button('users.edit')).toBeDefined());
+  await vi.waitFor(() => expect(button('编辑')).toBeDefined());
   expect(document.body.textContent).not.toContain('hidden');
-  await showMenu();
-  expect(menuItem('users.reset')).toBeUndefined();
-  click(button('users.more'));
+  expect(button('删除')).toBeUndefined();
+  expect(button('重置密码')).toBeUndefined();
   expect(api.getUsersApi).toHaveBeenCalledWith(
     { page: 1, page_size: 20 },
     expect.anything(),
   );
-  click(button('users.edit'));
+  click(button('编辑'));
   await vi.waitFor(() =>
     expect(document.querySelectorAll('[role=dialog] input')).toHaveLength(3),
   );
@@ -438,7 +417,7 @@ it('管理员仅展示普通账号，编辑先加载详情且仅提交变化的�
   expect(inputs.item(0).value).toBe('demo');
   fill(inputs.item(1), '  新昵称 ');
   await nextTick();
-  click(button('users.save'));
+  click(button('保存'));
   await vi.waitFor(() =>
     expect(api.updateUserApi).toHaveBeenCalledWith('target', {
       nickname: '新昵称',
@@ -452,18 +431,18 @@ it('列表失败可重试，空数据与筛选无结果分别提示', async () =
     .mockRejectedValueOnce(new Error('用户列表请求失败'))
     .mockResolvedValue({ items: [], total: 0, total_pages: 0 });
   await mount();
-  await vi.waitFor(() => expect(button('users.retry')).toBeDefined());
-  click(button('users.retry'));
+  await vi.waitFor(() => expect(button('重试')).toBeDefined());
+  click(button('重试'));
   await vi.waitFor(() =>
-    expect(document.body.textContent).toContain('users.empty'),
+    expect(document.body.textContent).toContain('暂无账号'),
   );
   const input = document.querySelector('input');
   assert.isOk(input);
   fill(input, ' demo ');
   await nextTick();
-  click(button('users.search'));
+  click(button('查询'));
   await vi.waitFor(() =>
-    expect(document.body.textContent).toContain('users.noMatch'),
+    expect(document.body.textContent).toContain('没有符合筛选条件的账号'),
   );
   expect(api.getUsersApi).toHaveBeenLastCalledWith(
     { page: 1, page_size: 20, username: 'demo' },
@@ -471,27 +450,141 @@ it('列表失败可重试，空数据与筛选无结果分别提示', async () =
   );
 });
 
+it('删除时账号已重新启用，关闭确认框并刷新，不自动停用或重试', async () => {
+  store.userRoles = ['admin'];
+  api.getUsersApi.mockResolvedValueOnce(disabledPage);
+  api.deleteUserApi.mockRejectedValueOnce({
+    response: { data: { code: 40_903 } },
+  });
+  await mount();
+  await vi.waitFor(() => expect(button('删除')).toBeDefined());
+  expect(button('重置密码')).toBeUndefined();
+  click(button('删除'));
+  await vi.waitFor(() => expect(dialogButton('删除')).toBeDefined());
+  click(dialogButton('删除'));
+  await vi.waitFor(() => expect(api.getUsersApi).toHaveBeenCalledTimes(2));
+  await vi.waitFor(() => expect(button('编辑')).toBeDefined());
+  await vi.waitFor(() => expect(button('删除')).toBeUndefined());
+  expect(api.deleteUserApi).toHaveBeenCalledTimes(1);
+  expect(api.setUserStatusApi).not.toHaveBeenCalled();
+});
+
 it('删除末页唯一账号后，自动回查新的最后一页', async () => {
-  const twoPages = { ...page, total: 21, total_pages: 2 };
+  const twoPages = { ...disabledPage, total: 21, total_pages: 2 };
   api.getUsersApi
     .mockResolvedValueOnce(twoPages)
     .mockResolvedValueOnce(twoPages)
     .mockResolvedValueOnce({ items: [], total: 20, total_pages: 1 })
     .mockResolvedValue(page);
   await mount();
-  await vi.waitFor(() => expect(button('users.more')).toBeDefined());
+  await vi.waitFor(() => expect(button('删除')).toBeDefined());
   click(document.querySelector<HTMLElement>('.vxe-pager--next-btn'));
   await vi.waitFor(() => expect(api.getUsersApi).toHaveBeenCalledTimes(2));
-  await vi.waitFor(() => expect(button('users.more')).toBeDefined());
-  await showMenu();
-  click(menuItem('users.delete'));
-  await vi.waitFor(() => expect(dialogButton('users.delete')).toBeDefined());
-  click(dialogButton('users.delete'));
+  await vi.waitFor(() => expect(button('删除')).toBeDefined());
+  click(button('删除'));
+  await vi.waitFor(() => expect(dialogButton('删除')).toBeDefined());
+  click(dialogButton('删除'));
   await vi.waitFor(() => expect(api.getUsersApi).toHaveBeenCalledTimes(4));
   expect(api.deleteUserApi).toHaveBeenCalledWith('target');
   expect(api.getUsersApi.mock.calls.map(([params]) => params.page)).toEqual([
     1, 2, 2, 1,
   ]);
+});
+
+it('连续保存空账号仍显示用户名和昵称错误，修改后分别清除', async () => {
+  await mount();
+  click(button('新建账号'));
+  const inputs = () =>
+    document.querySelectorAll<HTMLInputElement>('[role=dialog] input');
+  await vi.waitFor(() => expect(inputs()).toHaveLength(5));
+  const messages = () =>
+    [
+      ...document.querySelectorAll('[role=dialog] [data-slot="form-message"]'),
+    ].map((el) => el.textContent);
+  for (let i = 0; i < 3; i++) {
+    click(dialogButton('保存'));
+    await nextTick();
+    await vi.waitFor(() =>
+      expect(messages()).toEqual(
+        expect.arrayContaining([
+          '2–64 个字符，不能包含控制字符',
+          '2–128 个字符，不能包含控制字符',
+        ]),
+      ),
+    );
+  }
+  fill(inputs().item(0), 'demo');
+  await vi.waitFor(() =>
+    expect(messages()).not.toContain('2–64 个字符，不能包含控制字符'),
+  );
+  expect(messages()).toContain('2–128 个字符，不能包含控制字符');
+  fill(inputs().item(1), '测试昵称');
+  await vi.waitFor(() =>
+    expect(messages()).not.toContain('2–128 个字符，不能包含控制字符'),
+  );
+  expect(api.createUserApi).not.toHaveBeenCalled();
+});
+it('确认密码反复不一致、重新提交或修改新密码时持续显示错误', async () => {
+  await mount();
+  click(button('新建账号'));
+  const inputs = () =>
+    document.querySelectorAll<HTMLInputElement>('[role=dialog] input');
+  await vi.waitFor(() => expect(inputs()).toHaveLength(5));
+  const password = inputs().item(3);
+  const confirm = inputs().item(4);
+  const errors = () =>
+    [
+      ...document.querySelectorAll('[role=dialog] [data-slot="form-message"]'),
+    ].filter((el) => el.textContent === '两次输入的密码不一致');
+  fill(password, 'Test1234');
+  await nextTick();
+  fill(confirm, 'Test123');
+  await vi.waitFor(() => expect(errors()).toHaveLength(1));
+  fill(confirm, 'Test1234');
+  await vi.waitFor(() => expect(errors()).toHaveLength(0));
+  fill(confirm, 'Test12345');
+  await vi.waitFor(() => expect(errors()).toHaveLength(1));
+  click(dialogButton('保存'));
+  await vi.waitFor(() =>
+    expect(document.body.textContent).toContain(
+      '2–64 个字符，不能包含控制字符',
+    ),
+  );
+  expect(errors()).toHaveLength(1);
+  fill(password, 'Test12345');
+  await vi.waitFor(() => expect(errors()).toHaveLength(0));
+  fill(password, 'Test123456');
+  await vi.waitFor(() => expect(errors()).toHaveLength(1));
+  expect(api.createUserApi).not.toHaveBeenCalled();
+});
+
+it('新密码校验失败时只显示错误，修正后恢复普通说明', async () => {
+  await mount();
+  click(button('新建账号'));
+  const password = () =>
+    document.querySelector<HTMLInputElement>(
+      '[role=dialog] input[placeholder="新密码"]',
+    );
+  await vi.waitFor(() => expect(password()).toBeTruthy());
+  const input = password();
+  assert.isOk(input);
+  const hints = () =>
+    [
+      ...document.querySelectorAll<HTMLElement>(
+        '[role=dialog] :is([data-slot="form-description"], [data-slot="form-message"])',
+      ),
+    ]
+      .filter(
+        (el) =>
+          el.textContent === '6–64 个字符，至少包含一个英文字母和一个数字',
+      )
+      .map((el) => el.dataset.slot);
+  expect(hints()).toEqual(['form-description']);
+  fill(input, 'abc');
+  click(dialogButton('保存'));
+  await vi.waitFor(() => expect(hints()).toEqual(['form-message']));
+  fill(input, 'Test1234');
+  await vi.waitFor(() => expect(hints()).toEqual(['form-description']));
 });
 
 it('新建账号校验确认密码，重名保留输入，保存时不上传确认字段', async () => {
@@ -502,8 +595,8 @@ it('新建账号校验确认密码，重名保留输入，保存时不上传确�
     })
     .mockResolvedValue(account);
   await mount();
-  await vi.waitFor(() => expect(button('users.create')).toBeDefined());
-  click(button('users.create'));
+  await vi.waitFor(() => expect(button('新建账号')).toBeDefined());
+  click(button('新建账号'));
   await vi.waitFor(() =>
     expect(document.querySelectorAll('[role=dialog] input')).toHaveLength(5),
   );
@@ -524,14 +617,14 @@ it('新建账号校验确认密码，重名保留输入，保存时不上传确�
     ).toBe(true);
   });
   await nextTick();
-  click(dialogButton('users.save'));
+  click(dialogButton('保存'));
   await vi.waitFor(() =>
-    expect(document.body.textContent).toContain('users.mismatch'),
+    expect(document.body.textContent).toContain('两次输入的密码不一致'),
   );
   expect(api.createUserApi).not.toHaveBeenCalled();
   fill(inputs.item(4), ' Ab1234 ');
   await nextTick();
-  click(dialogButton('users.save'));
+  click(dialogButton('保存'));
   await vi.waitFor(() =>
     expect(api.createUserApi).toHaveBeenCalledWith({
       username: 'demo',
@@ -549,7 +642,7 @@ it('新建账号校验确认密码，重名保留输入，保存时不上传确�
   expect(inputs.item(3).value).toBe(' Ab1234 ');
   fill(inputs.item(0), 'demo2');
   await nextTick();
-  click(dialogButton('users.save'));
+  click(dialogButton('保存'));
   await vi.waitFor(() =>
     expect(document.querySelector('[role=dialog]')).toBeNull(),
   );
@@ -564,9 +657,8 @@ it('超管重置其他账号时不需要旧密码，连续点击只提交一次'
     }),
   );
   await mount();
-  await vi.waitFor(() => expect(button('users.more')).toBeDefined());
-  await showMenu();
-  click(menuItem('users.reset'));
+  await vi.waitFor(() => expect(button('重置密码')).toBeDefined());
+  click(button('重置密码'));
   await vi.waitFor(() =>
     expect(document.querySelectorAll('[role=dialog] input')).toHaveLength(2),
   );
@@ -576,8 +668,8 @@ it('超管重置其他账号时不需要旧密码，连续点击只提交一次'
   fill(inputs.item(0), ' Ab1234 ');
   fill(inputs.item(1), ' Ab1234 ');
   await nextTick();
-  click(dialogButton('users.reset'));
-  click(dialogButton('users.reset'));
+  click(dialogButton('重置密码'));
+  click(dialogButton('重置密码'));
   await vi.waitFor(() =>
     expect(api.setUserPasswordApi).toHaveBeenCalledWith('target', ' Ab1234 '),
   );
@@ -599,10 +691,10 @@ it('状态开关在确认前保持原值，启用成功后按服务端状态显�
     expect(accountSwitch()?.getAttribute('aria-checked')).toBe('false'),
   );
   click(accountSwitch());
-  await vi.waitFor(() => expect(dialogButton('users.enable')).toBeDefined());
+  await vi.waitFor(() => expect(dialogButton('启用')).toBeDefined());
   expect(accountSwitch()?.getAttribute('aria-checked')).toBe('false');
   expect(api.setUserStatusApi).not.toHaveBeenCalled();
-  click(dialogButton('users.enable'));
+  click(dialogButton('启用'));
   await vi.waitFor(() =>
     expect(accountSwitch()?.getAttribute('aria-checked')).toBe('true'),
   );
@@ -619,13 +711,14 @@ it('最后一个启用超管停用被拒绝时重新加载列表，不退出或�
   });
   await mount();
   await vi.waitFor(() => expect(accountSwitch()).not.toBeNull());
-  expect(button('users.disable')).toBeUndefined();
+  expect(button('重置密码')).toBeUndefined();
+  expect(button('停用')).toBeUndefined();
   click(accountSwitch());
-  await vi.waitFor(() => expect(dialogButton('users.disable')).toBeDefined());
+  await vi.waitFor(() => expect(dialogButton('停用')).toBeDefined());
   expect(document.querySelector('[role=dialog]')?.textContent).toContain(
     '测试用户',
   );
-  click(dialogButton('users.disable'));
+  click(dialogButton('停用'));
   await vi.waitFor(() => expect(api.getUsersApi).toHaveBeenCalledTimes(2));
   expect(api.setUserStatusApi).toHaveBeenCalledWith('self', 'disabled');
   await vi.waitFor(() =>
@@ -647,7 +740,7 @@ it('旧密码校验失败保留输入，成功后退出，密码原样提交', a
   fill(inputs.item(1), ' Ab1234 ');
   fill(inputs.item(2), ' Ab1234 ');
   await nextTick();
-  click(button('users.changePassword'));
+  click(button('修改密码'));
   await vi.waitFor(() =>
     expect(api.setUserPasswordApi).toHaveBeenCalledWith(
       'self',
@@ -657,6 +750,6 @@ it('旧密码校验失败保留输入，成功后退出，密码原样提交', a
   );
   expect(logout).not.toHaveBeenCalled();
   expect(inputs.item(1).value).toBe(' Ab1234 ');
-  click(button('users.changePassword'));
+  click(button('修改密码'));
   await vi.waitFor(() => expect(logout).toHaveBeenCalledWith(false));
 });

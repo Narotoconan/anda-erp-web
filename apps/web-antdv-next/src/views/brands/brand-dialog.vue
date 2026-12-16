@@ -24,7 +24,8 @@ import {
   isWriteResultUncertain,
 } from '#/api/error-codes';
 import { useDiscardGuard } from '#/composables/use-discard-guard';
-import { $t } from '#/locales';
+import { editorGroup, editorModalOptions } from '#/forms/editor';
+import { discardPrompt, statusLabels, unchangedMessage } from '#/forms/labels';
 import { formatApiTime } from '#/utils/format-api-time';
 
 import { brandChanges, canWrite, normalizeBrand } from './model';
@@ -36,6 +37,25 @@ const emit = defineEmits<{
   refresh: [page?: number];
 }>();
 
+const dialogTitles = {
+  create: '新建品牌',
+  edit: '编辑品牌',
+  view: '查看详情',
+  enable: '启用',
+  disable: '停用',
+  delete: '删除',
+};
+const notices: Partial<Record<BrandAction, string>> = {
+  enable: '启用后，货物可重新选择该品牌。',
+  disable: '停用后，新增或改选货物品牌时无法选择该品牌。已有货物保留关联。',
+  delete: '删除后无法恢复。已有货物保留原关联，不会自动关联到同名新品牌。',
+};
+const detailLabels = {
+  company_name: '品牌企业名称',
+  remark: '备注',
+  created_at: '创建时间',
+  updated_at: '更新时间',
+};
 const { action, target } = props;
 const users = useUserStore();
 
@@ -47,9 +67,21 @@ const conflict = ref<string>();
 const invalidTarget = ref(false);
 const editing = action === 'create' || action === 'edit';
 const destructive = action === 'disable' || action === 'delete';
-const schema = editing ? brandFields(target) : [];
+const schema = editing
+  ? [
+      editorGroup(
+        '品牌资料',
+        brandFields(target),
+        target ? `${target.code} · ${statusLabels[target.status]}` : undefined,
+      ),
+    ]
+  : [];
 const [Form, formApi] = useVbenForm({
-  commonConfig: { controlClass: 'w-full' },
+  commonConfig: {
+    controlClass: 'w-full',
+    ...(editing ? { formItemClass: 'mb-0' } : {}),
+  },
+  wrapperClass: editing ? 'grid-cols-1 gap-4' : 'grid-cols-1',
   layout: 'vertical',
   schema,
   showDefaultActions: false,
@@ -68,7 +100,7 @@ const { canClose, DiscardModal } = useDiscardGuard(
 const [Modal, modalApi] = useVbenModal({
   closeOnClickModal: false,
   fullscreenButton: false,
-  contentClass: 'min-h-0 px-5 pb-5',
+  ...editorModalOptions(editing),
   onBeforeClose: canClose,
   onOpenChange(open) {
     if (!open) emit('close');
@@ -109,7 +141,7 @@ async function save(values?: BrandInput) {
           if (!values) return;
           const changes = brandChanges(target, values);
           if (Object.keys(changes).length === 0) {
-            message.info($t('sharedForm.unchanged'));
+            message.info(unchangedMessage);
             return;
           }
           await updateBrandApi(target.id, changes);
@@ -145,7 +177,7 @@ async function save(values?: BrandInput) {
     busy.value = false;
   }
   if (token !== access.accessToken) return;
-  message.success($t('brands.saved'));
+  message.success('操作成功');
   emit('close');
   emit('refresh', action === 'create' ? 1 : undefined);
 }
@@ -157,24 +189,27 @@ function confirm() {
 </script>
 
 <template>
-  <Modal :title="$t(`brands.${action}`)" :closable="!busy">
-    <div v-if="target" class="bg-muted mb-4 rounded-md px-4 py-3 break-all">
+  <Modal :title="dialogTitles[action]" :closable="!busy">
+    <div
+      v-if="target && !editing"
+      class="bg-muted mb-4 rounded-md px-4 py-3 break-all"
+    >
       <div class="erp-body">{{ target.code }} · {{ target.name }}</div>
       <div class="erp-body text-muted-foreground mt-1">
-        {{ $t(`brands.${target.status}`) }}
+        {{ statusLabels[target.status] }}
       </div>
     </div>
     <Alert
       v-if="invalidTarget"
       type="error"
       show-icon
-      :title="$t('brands.unavailable')"
+      title="品牌已不存在或你无权操作，请返回列表核对。"
     />
     <Alert
       v-else-if="target && !editing && action !== 'view'"
       :type="destructive ? 'warning' : 'info'"
       show-icon
-      :title="$t(`brands.${action}Notice`)"
+      :title="notices[action]"
     />
     <dl
       v-if="action === 'view' && target"
@@ -189,7 +224,7 @@ function confirm() {
         ] as const"
         :key="field"
       >
-        <dt class="text-muted-foreground">{{ $t(`brands.${field}`) }}</dt>
+        <dt class="text-muted-foreground">{{ detailLabels[field] }}</dt>
         <dd class="break-all whitespace-pre-wrap">
           {{
             field === 'created_at' || field === 'updated_at'
@@ -199,23 +234,31 @@ function confirm() {
         </dd>
       </template>
     </dl>
-    <div
-      v-if="action === 'create'"
-      class="erp-body bg-muted text-muted-foreground rounded-lg px-4 py-3"
-    >
-      {{ $t('brands.autoCode') }}
-    </div>
     <Alert
       v-if="conflict"
-      class="mt-4"
+      class="mb-4"
       type="error"
       show-icon
       :title="conflict"
     />
-    <Form v-if="schema.length" class="mt-4" :inert="busy || invalidTarget" />
+    <Form
+      v-if="editing"
+      :class="{ 'mt-4': invalidTarget }"
+      :inert="busy || invalidTarget"
+    />
+    <p
+      v-if="action === 'create'"
+      class="erp-caption text-muted-foreground mt-3 px-1"
+    >
+      保存后自动生成品牌编码，默认启用。
+    </p>
     <template #footer>
-      <Button :disabled="busy" @click="modalApi.close()">
-        {{ $t(action === 'view' ? 'brands.close' : 'common.cancel') }}
+      <Button
+        :type="editing ? 'text' : 'default'"
+        :disabled="busy"
+        @click="modalApi.close()"
+      >
+        {{ action === 'view' ? '关闭' : '取消' }}
       </Button>
       <Button
         v-if="action !== 'view'"
@@ -225,9 +268,9 @@ function confirm() {
         :disabled="invalidTarget"
         @click="confirm"
       >
-        {{ $t(editing ? 'brands.save' : `brands.${action}`) }}
+        {{ editing ? '保存品牌' : dialogTitles[action] }}
       </Button>
     </template>
   </Modal>
-  <DiscardModal>{{ $t('sharedForm.discard') }}</DiscardModal>
+  <DiscardModal>{{ discardPrompt }}</DiscardModal>
 </template>

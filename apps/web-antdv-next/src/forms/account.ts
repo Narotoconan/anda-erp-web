@@ -1,12 +1,16 @@
-import type { VbenFormSchema } from '#/adapter/form';
+import type { EditorField } from './editor';
 
 import { z } from '#/adapter/form';
-import { $t } from '#/locales';
 
+export const accountHints = {
+  username: '2–64 个字符，不能包含控制字符',
+  nickname: '2–128 个字符，不能包含控制字符',
+  password: '6–64 个字符，至少包含一个英文字母和一个数字',
+};
 // 后端按 Unicode 字符数校验，不能用 UTF-16 的 length 或输入框 maxlength。
 export function textRule(field: 'nickname' | 'password' | 'username') {
   const password = field === 'password';
-  const hint = $t(`users.${field}Hint`);
+  const hint = accountHints[field];
   return z.string({ error: hint }).refine((raw) => {
     const value = password ? raw : raw.trim();
     const length = value.match(/./gsu)?.length ?? 0;
@@ -23,13 +27,13 @@ export function textRule(field: 'nickname' | 'password' | 'username') {
   }, hint);
 }
 
-export function passwordFields(self: boolean): VbenFormSchema[] {
-  const fields: VbenFormSchema[] = [];
+export function passwordFields(self: boolean): EditorField[] {
+  const fields: EditorField[] = [];
   if (self) {
     fields.push({
       component: 'VbenInputPassword',
       fieldName: 'oldPassword',
-      label: $t('users.oldPassword'),
+      label: '旧密码',
       componentProps: { autocomplete: 'current-password' },
       rules: 'required',
     });
@@ -38,28 +42,29 @@ export function passwordFields(self: boolean): VbenFormSchema[] {
     {
       component: 'VbenInputPassword',
       fieldName: 'password',
-      label: $t('users.newPassword'),
+      label: '新密码',
       componentProps: {
         autocomplete: 'new-password',
         passwordStrength: true,
-        placeholder: $t('users.newPassword'),
+        placeholder: '新密码',
       },
-      description: $t('users.passwordHint'),
+      description: accountHints.password,
       rules: textRule('password'),
     },
     {
       component: 'VbenInputPassword',
       fieldName: 'confirm',
-      label: $t('users.confirmPassword'),
+      formFieldProps: { validateOnDependenciesChange: true },
+      label: '确认新密码',
       componentProps: { autocomplete: 'new-password' },
       dependencies: {
         triggerFields: ['password'],
         resolve: ({ values }) => ({
           rules: z
-            .string({ error: $t('users.mismatch') })
+            .string({ error: '两次输入的密码不一致' })
             .refine(
               (value) => !!value && value === values.password,
-              $t('users.mismatch'),
+              '两次输入的密码不一致',
             ),
         }),
       },

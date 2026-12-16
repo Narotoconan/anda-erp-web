@@ -1,0 +1,30 @@
+.erp-editor input.ant-input,
+.erp-editor input[data-slot='input'],
+.erp-editor .ant-select-single {
+  height: 40px;
+  border-radius: 10px;
+}
+
+.erp-editor textarea.ant-input,
+.erp-editor .ant-input-textarea-affix-wrapper {
+  border-radius: 10px;
+}
+
+.erp-editor .form-group-header {
+  margin-bottom: 1rem;
+}
+
+.erp-editor .form-group-trigger > .bg-primary {
+  display: none;
+}
+
+.erp-editor .form-group-header > .flex-none {
+  color: hsl(var(--muted-foreground));
+}
+
+.erp-editor-footer .ant-btn {
+  min-width: 80px;
+  height: 36px;
+  padding-inline: 18px;
+  border-radius: 18px;
+}

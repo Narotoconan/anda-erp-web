@@ -8,16 +8,11 @@ import {
   $t,
   setupI18n as coreSetup,
   createDayjsLocale,
-  createMessageLoader,
   createUiLocale,
   defineLocaleConfig,
 } from '@vben/locales';
 import { vxeLocaleAdapter, vxeLocales } from '@vben/plugins/vxe-table/locales';
-import {
-  preferences,
-  preferencesManager,
-  updatePreferences,
-} from '@vben/preferences';
+import { preferences, updatePreferences } from '@vben/preferences';
 
 import dayjs from 'dayjs';
 
@@ -38,16 +33,7 @@ const localeConfig = defineLocaleConfig({
         vxe: vxeLocales['zh-CN'],
       },
     },
-    'en-US': {
-      label: 'English',
-      resources: {
-        dayjs: () => import('dayjs/locale/en'),
-        ui: () => import('antdv-next/dist/locale/en_US'),
-        vxe: vxeLocales['en-US'],
-      },
-    },
   },
-  loadMessages: createMessageLoader(import.meta.glob('./langs/**/*.json')),
 });
 
 export type AppLocale = keyof typeof localeConfig.languages;
@@ -55,10 +41,10 @@ export type AppLocale = keyof typeof localeConfig.languages;
 async function setupI18n(app: App, options: LocaleSetupOptions = {}) {
   await coreSetup(app, {
     ...localeConfig,
-    defaultLocale: preferencesManager.getInitialPreferences().app.locale,
-    initialLocale: preferences.app.locale,
     missingWarn: !import.meta.env.PROD,
     ...options,
+    defaultLocale: 'zh-CN',
+    initialLocale: 'zh-CN',
     onLocaleChanged(locale) {
       if (preferences.app.locale !== locale) {
         updatePreferences({ app: { locale } });

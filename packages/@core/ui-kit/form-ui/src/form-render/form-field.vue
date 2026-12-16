@@ -226,6 +226,21 @@ const validateTriggers = computed(
   () => new Set(formFieldProps?.validateOn ?? ['blur', 'change']),
 );
 
+// 依赖字段更新并生成新规则后，重新校验已有输入，不提前打扰尚未填写的字段。
+watch(dynamicRules, () => {
+  if (
+    !formFieldProps?.validateOnDependenciesChange ||
+    !visible.value ||
+    fieldValue.value === null ||
+    fieldValue.value === undefined ||
+    fieldValue.value === ''
+  )
+    return;
+  const form = getFormApi();
+  form.setFieldError(fieldName);
+  void form.validateField(fieldName);
+});
+
 const fieldValidators = computed(() => {
   const validators: Record<string, typeof validateFieldValue> = {
     onSubmitAsync: validateFieldValue,
@@ -640,13 +655,12 @@ onUnmounted(() => {
             </template>
           </VbenCollapsible>
 
-          <FormDescription v-if="description">
+          <FormDescription
+            v-if="description && (compact || error !== description)"
+          >
             <VbenRenderContent :content="description" />
           </FormDescription>
-
-          <Transition name="slide-up" v-if="!compact">
-            <FormMessage class="absolute" />
-          </Transition>
+          <FormMessage v-if="!compact" />
         </div>
       </FormItem>
     </FormField>

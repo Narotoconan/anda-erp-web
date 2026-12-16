@@ -26,7 +26,13 @@ import {
 } from '#/api/error-codes';
 import { useDiscardGuard } from '#/composables/use-discard-guard';
 import { passwordFields } from '#/forms/account';
-import { $t } from '#/locales';
+import { editorGroup, editorModalOptions } from '#/forms/editor';
+import {
+  discardPrompt,
+  roleLabels,
+  statusLabels,
+  unchangedMessage,
+} from '#/forms/labels';
 import { useAuthStore } from '#/store';
 
 import { canManage, canReset, profileChanges } from './model';
@@ -35,6 +41,21 @@ import { profileFields } from './schema';
 const props = defineProps<{ action: UserAction; target?: UserAccount }>();
 const emit = defineEmits<{ close: []; refresh: [] }>();
 
+const dialogTitles = {
+  create: '新建账号',
+  edit: '编辑账号',
+  reset: '重置密码',
+  enable: '启用',
+  disable: '停用',
+  delete: '删除',
+};
+const notices: Partial<Record<UserAction, string>> = {
+  reset: '重置后，该用户需要使用新密码重新登录。',
+  enable: '启用后，该用户可以重新登录。',
+  disable: '停用后，该用户将无法登录，用户名仍会保留。',
+  delete:
+    '删除后，该用户将无法登录，用户名可重新使用。新建同名账号不会继承原账号的身份。',
+};
 const { action, target } = props;
 const users = useUserStore();
 const auth = useAuthStore();
@@ -45,14 +66,35 @@ const busy = ref(false);
 const invalidTarget = ref(false);
 const isProfile = action === 'create' || action === 'edit';
 const destructive = action === 'disable' || action === 'delete';
-const schema = isProfile
-  ? profileFields(users.userRoles.includes('super_admin'), target)
-  : [];
-if (action === 'create' || action === 'reset')
-  schema.push(...passwordFields(false));
+function buildSchema() {
+  if (action === 'reset') return passwordFields(false);
+  if (!isProfile) return [];
+  const groups = [
+    {
+      ...editorGroup(
+        '账号资料',
+        profileFields(users.userRoles.includes('super_admin'), target),
+        target ? statusLabels[target.status] : undefined,
+      ),
+      wrapperClass: 'grid-cols-1 gap-x-4 gap-y-0 sm:grid-cols-2',
+    },
+  ];
+  if (action === 'create') {
+    groups.push({
+      ...editorGroup('登录密码', passwordFields(false)),
+      wrapperClass: 'grid-cols-1 gap-y-0',
+    });
+  }
+  return groups;
+}
+const schema = buildSchema();
 
 const [Form, formApi] = useVbenForm({
-  commonConfig: { controlClass: 'w-full' },
+  commonConfig: {
+    controlClass: 'w-full',
+    formItemClass: 'erp-body user-field mb-0 pb-0',
+  },
+  wrapperClass: isProfile ? 'grid-cols-1 gap-4' : 'grid-cols-1 gap-y-0',
   layout: 'vertical',
   schema,
   showDefaultActions: false,
@@ -68,7 +110,7 @@ const { canClose, DiscardModal } = useDiscardGuard(
 const [Modal, modalApi] = useVbenModal({
   closeOnClickModal: false,
   fullscreenButton: false,
-  contentClass: 'min-h-0 px-5 pb-5',
+  ...editorModalOptions(isProfile),
   onBeforeClose: canClose,
   onOpenChange(open) {
     if (!open) emit('close');
@@ -100,6 +142,7 @@ async function save(values?: UserProfile & { password: string }) {
     } else if (target) {
       switch (action) {
         case 'delete': {
+          if (target.status !== 'disabled') return;
           await deleteUserApi(target.id);
           break;
         }
@@ -115,7 +158,7 @@ async function save(values?: UserProfile & { password: string }) {
           if (!values) return;
           const changes = profileChanges(target, values);
           if (Object.keys(changes).length === 0) {
-            message.info($t('sharedForm.unchanged'));
+            message.info(unchangedMessage);
             return;
           }
           await updateUserApi(target.id, changes);
@@ -135,6 +178,11 @@ async function save(values?: UserProfile & { password: string }) {
   } catch (error) {
     if (token !== access.accessToken) return;
     const code = getApiErrorCode(error);
+    if (action === 'delete' && code === ApiErrorCode.DisableBeforeDelete) {
+      emit('close');
+      emit('refresh');
+      return;
+    }
     if (isProfile && code === ApiErrorCode.NameExists) {
       const detail = getApiErrorMessage(error);
       if (detail) await formApi.setFieldError('username', detail);
@@ -161,7 +209,7 @@ async function save(values?: UserProfile & { password: string }) {
     busy.value = false;
   }
   if (token !== access.accessToken) return;
-  message.success($t(self ? 'users.signInAgain' : 'users.saved'));
+  message.success(self ? '操作成功，请重新登录' : '操作成功');
   emit('close');
   if (self) await auth.logout(false);
   else emit('refresh');
@@ -174,30 +222,48 @@ function confirm() {
 </script>
 
 <template>
-  <Modal :title="$t(`users.${action}`)" :closable="!busy">
-    <div v-if="target" class="bg-muted mb-4 rounded-md px-4 py-3 break-all">
+  <Modal :title="dialogTitles[action]" :closable="!busy">
+    <div
+      v-if="target && !isProfile"
+      class="bg-muted mb-4 rounded-md px-4 py-3 break-all"
+    >
       <div class="erp-body">{{ target.username }} · {{ target.nickname }}</div>
       <div class="erp-body text-muted-foreground mt-1">
-        {{ $t(`page.auth.roles.${target.role}`) }} ·
-        {{ $t(`users.${target.status}`) }}
+        {{ roleLabels[target.role] }} ·
+        {{ statusLabels[target.status] }}
       </div>
     </div>
     <Alert
       v-if="invalidTarget"
       type="error"
       show-icon
-      :title="$t('users.unavailable')"
+      title="账号已不存在或你无权操作，请返回列表核对。"
     />
     <Alert
-      v-else-if="target"
+      v-else-if="target && !isProfile"
       :type="destructive ? 'warning' : 'info'"
       show-icon
-      :title="$t(`users.${action}Notice`)"
+      :title="notices[action]"
     />
-    <Form v-if="schema.length" class="mt-4" :inert="busy || invalidTarget" />
+    <Form
+      v-if="schema.length"
+      class="user-fields"
+      :class="{ 'mt-4': !isProfile || invalidTarget }"
+      :inert="busy || invalidTarget"
+    />
+    <p
+      v-if="action === 'edit'"
+      class="erp-caption text-muted-foreground mt-3 px-1"
+    >
+      保存后，该用户需要重新登录。
+    </p>
     <template #footer>
-      <Button :disabled="busy" @click="modalApi.close()">
-        {{ $t('common.cancel') }}
+      <Button
+        :type="isProfile ? 'text' : 'default'"
+        :disabled="busy"
+        @click="modalApi.close()"
+      >
+        取消
       </Button>
       <Button
         type="primary"
@@ -206,9 +272,29 @@ function confirm() {
         :disabled="invalidTarget"
         @click="confirm"
       >
-        {{ $t(isProfile ? 'users.save' : `users.${action}`) }}
+        {{ isProfile ? '保存' : dialogTitles[action] }}
       </Button>
     </template>
   </Modal>
-  <DiscardModal>{{ $t('sharedForm.discard') }}</DiscardModal>
+  <DiscardModal>{{ discardPrompt }}</DiscardModal>
 </template>
+
+<style scoped>
+.user-fields :deep(.form-group) {
+  padding-block: 1rem 0.25rem;
+}
+
+.user-fields :deep(.form-group-header) {
+  margin-bottom: 0.5rem;
+}
+
+/* 空闲时预留一行提示，校验时由实际文案占用，长提示仍可换行。 */
+.user-fields
+  :deep(
+    .user-field:not(
+      :has([data-slot='form-message'], [data-slot='form-description'])
+    )
+  ) {
+  padding-bottom: 1lh;
+}
+</style>

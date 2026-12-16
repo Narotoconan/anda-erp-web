@@ -10,7 +10,7 @@ import { setUserPasswordApi } from '#/api';
 import { ApiErrorCode, getApiErrorCode } from '#/api/error-codes';
 import { useDiscardGuard } from '#/composables/use-discard-guard';
 import { passwordFields } from '#/forms/account';
-import { $t } from '#/locales';
+import { discardPrompt } from '#/forms/labels';
 import { useAuthStore } from '#/store';
 
 const auth = useAuthStore();
@@ -31,7 +31,7 @@ const [Form, formApi] = useVbenForm({
     try {
       await setUserPasswordApi(id, password, oldPassword);
       if (token !== access.accessToken) return;
-      message.success($t('users.signInAgain'));
+      message.success('操作成功，请重新登录');
       await auth.logout(false);
     } catch (error) {
       if (
@@ -55,15 +55,15 @@ defineExpose({ canClose });
 
 <template>
   <div class="max-w-md">
-    <p class="text-muted-foreground mb-5">{{ $t('users.passwordNotice') }}</p>
+    <p class="text-muted-foreground mb-5">修改成功后，请使用新密码重新登录。</p>
     <Form :inert="saving" />
     <Button
       type="primary"
       :loading="saving"
       @click="formApi.validateAndSubmit()"
     >
-      {{ $t('users.changePassword') }}
+      修改密码
     </Button>
   </div>
-  <DiscardModal>{{ $t('sharedForm.discard') }}</DiscardModal>
+  <DiscardModal>{{ discardPrompt }}</DiscardModal>
 </template>

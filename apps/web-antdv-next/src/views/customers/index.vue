@@ -22,10 +22,10 @@ import { useVbenForm } from '#/adapter/form';
 import { useVbenVxeGrid } from '#/adapter/vxe-table';
 import { getCustomerApi, getCustomersApi } from '#/api';
 import { ApiErrorCode, getApiErrorCode } from '#/api/error-codes';
-import { $t } from '#/locales';
+import { statusLabels } from '#/forms/labels';
 
 import CustomerDialog from './customer-dialog.vue';
-import { canWrite, contactSummary } from './model';
+import { canWrite, customerTypeLabels } from './model';
 import { searchFields } from './schema';
 
 defineOptions({ name: 'Customers' });
@@ -51,7 +51,7 @@ const [Search, searchApi] = useVbenForm({
   wrapperClass: 'grid-cols-1 md:grid-cols-2 xl:grid-cols-[2fr_1fr_1fr_auto]',
   schema: searchFields(),
   submitOnEnter: true,
-  submitButtonOptions: { content: $t('customers.search') },
+  submitButtonOptions: { content: '查询' },
   handleSubmit(values) {
     const keyword = values.keyword?.trim();
     filters.value = {
@@ -70,54 +70,54 @@ const [Search, searchApi] = useVbenForm({
 
 const [Grid, gridApi] = useVbenVxeGrid<Customer>({
   gridClass: 'px-4 pb-5 pt-2 md:px-5',
-  tableTitle: $t('customers.title'),
+  tableTitle: '客户管理',
   gridOptions: {
     id: 'customers',
     toolbarConfig: { refreshOptions: { queryMethod: () => load() } },
     height: 'auto',
     size: 'medium',
     rowConfig: { keyField: 'id', isHover: true },
-    cellConfig: { height: 62 },
+    cellConfig: { minHeight: 62 },
+    virtualYConfig: { enabled: false },
     headerCellConfig: { height: 48 },
     pagerConfig: { pageSize, pageSizes: [10, 20, 50, 100] },
     columns: [
       {
-        field: 'code',
-        title: $t('customers.code'),
-        width: 120,
-        align: 'left',
-      },
-      {
         field: 'name',
-        title: $t('customers.name'),
+        title: '客户名称',
         minWidth: 160,
         align: 'left',
         showOverflow: 'tooltip',
       },
       {
+        field: 'code',
+        title: '客户编码',
+        width: 120,
+        align: 'left',
+      },
+      {
         field: 'customer_type',
-        title: $t('customers.type'),
+        title: '客户类型',
         width: 145,
-        formatter: ({ cellValue }: { cellValue: string }) =>
-          $t(`customers.${cellValue}`),
+        slots: { default: 'customerType' },
       },
       {
         field: 'contacts',
-        title: $t('customers.contacts'),
-        minWidth: 260,
+        title: '联系人 / 联系方式',
+        minWidth: 360,
         align: 'left',
-        showOverflow: 'tooltip',
-        formatter: ({ row }: { row: Customer }) => contactSummary(row.contacts),
+        showOverflow: false,
+        slots: { default: 'contacts' },
       },
       {
         field: 'status',
-        title: $t('customers.status'),
+        title: '状态',
         width: 126,
         slots: { default: 'status' },
       },
       {
         field: 'actions',
-        title: $t('customers.actions'),
+        title: '操作',
         fixed: window.matchMedia('(min-width: 768px)').matches
           ? 'right'
           : undefined,
@@ -249,26 +249,94 @@ onBeforeUnmount(() => {
               class="erp-body text-muted-foreground mr-3"
               role="status"
             >
-              {{ $t('customers.loadingDetail') }}
+              正在加载客户资料…
             </span>
             <Button v-if="allowed" type="primary" @click="open('create')">
               <template #icon><Plus class="size-4" /></template>
-              {{ $t('customers.create') }}
+              新建客户
             </Button>
+          </template>
+          <template #customerType="{ row }">
+            <span
+              class="erp-body inline-flex min-w-20 items-center justify-center gap-1.5 rounded-lg border px-2.5 py-0.5 align-middle"
+              :class="
+                row.customer_type === 'organization'
+                  ? 'border-blue-900/10 bg-blue-50/80 text-blue-900 dark:border-blue-300/20 dark:bg-blue-400/10 dark:text-blue-200'
+                  : 'border-teal-900/10 bg-teal-50/70 text-teal-900 dark:border-teal-300/20 dark:bg-teal-400/10 dark:text-teal-200'
+              "
+            >
+              <svg
+                aria-hidden="true"
+                class="size-4 shrink-0 opacity-80"
+                viewBox="0 0 20 20"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.5"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              >
+                <path
+                  v-if="row.customer_type === 'organization'"
+                  d="M2 17.5h16M4 17.5V4a1.5 1.5 0 0 1 1.5-1.5H12v15M12 8h3a1 1 0 0 1 1 1v8.5M7 6h2m-2 3h2m-2 3h2M8 17.5V15"
+                />
+                <g v-else>
+                  <circle cx="10" cy="6.25" r="3.5" />
+                  <path d="M3.5 17c.3-3.2 2.7-5 6.5-5s6.2 1.8 6.5 5" />
+                </g>
+              </svg>
+              <span class="font-medium">{{
+                customerTypeLabels[row.customer_type]
+              }}</span>
+            </span>
+          </template>
+          <template #contacts="{ row }">
+            <ul
+              v-if="row.contacts.length"
+              class="contact-cards"
+              aria-label="联系人"
+            >
+              <li
+                v-for="(contact, index) in row.contacts"
+                :key="index"
+                class="bg-card min-w-0 rounded shadow-[0_2px_6px_rgb(0_0_0/0.08)] dark:shadow-[0_2px_6px_rgb(0_0_0/0.24)]"
+              >
+                <div
+                  v-if="contact.name || contact.description"
+                  class="bg-muted flex items-baseline gap-1.5 rounded-t px-2 py-[3px]"
+                >
+                  <span
+                    v-if="contact.name"
+                    class="erp-body text-foreground min-w-0 truncate font-medium"
+                    :title="contact.name"
+                    >{{ contact.name }}</span>
+                  <span
+                    v-if="contact.description"
+                    class="erp-caption text-muted-foreground min-w-0 truncate"
+                    :class="{ 'ml-auto': contact.name }"
+                    :title="contact.description"
+                    >{{ contact.description }}</span>
+                </div>
+                <span
+                  v-if="contact.contact_info"
+                  class="erp-body text-foreground block px-2 py-1 break-all whitespace-pre-wrap tabular-nums"
+                  >{{ contact.contact_info }}</span>
+              </li>
+            </ul>
+            <span v-else class="text-muted-foreground">—</span>
           </template>
           <template #status="{ row }">
             <Tag
               v-if="!allowed"
               :color="row.status === 'enabled' ? 'green' : 'default'"
             >
-              {{ $t(`customers.${row.status}`) }}
+              {{ statusLabels[row.status] }}
             </Tag>
             <Switch
               v-else
-              :aria-label="`${row.name} · ${row.code} · ${$t('customers.status')}`"
+              :aria-label="`${row.name} · ${row.code} · ${'状态'}`"
               :checked="row.status === 'enabled'"
-              :checked-children="$t('customers.enabled')"
-              :un-checked-children="$t('customers.disabled')"
+              checked-children="启用"
+              un-checked-children="停用"
               :disabled="!!dialog"
               @change="
                 open(row.status === 'enabled' ? 'disable' : 'enable', row)
@@ -276,13 +344,16 @@ onBeforeUnmount(() => {
             />
           </template>
           <template #actions="{ row }">
-            <div class="inline-flex items-center gap-1">
+            <div
+              class="flex items-center gap-1"
+              :class="{ 'justify-center': !allowed }"
+            >
               <Button type="link" size="small" @click="open('view', row)">
-                {{ $t('customers.view') }}
+                查看详情
               </Button>
               <template v-if="allowed">
                 <Button type="link" size="small" @click="open('edit', row)">
-                  {{ $t('customers.edit') }}
+                  编辑
                 </Button>
                 <Button
                   v-if="row.status === 'disabled'"
@@ -291,27 +362,23 @@ onBeforeUnmount(() => {
                   danger
                   @click="open('delete', row)"
                 >
-                  {{ $t('customers.delete') }}
+                  删除
                 </Button>
               </template>
             </div>
           </template>
           <template #empty>
             <template v-if="!loading">
-              <div v-if="forbidden">{{ $t('customers.forbidden') }}</div>
+              <div v-if="forbidden">你没有查看客户的权限</div>
               <div v-else-if="failed">
-                {{ $t('customers.failed') }}
-                <Button type="link" @click="load()">
-                  {{ $t('customers.retry') }}
-                </Button>
+                客户列表加载失败
+                <Button type="link" @click="load()"> 重试 </Button>
               </div>
               <div v-else>
                 {{
-                  $t(
-                    filters.status || filters.keyword
-                      ? 'customers.noMatch'
-                      : 'customers.empty',
-                  )
+                  Object.keys(filters).length
+                    ? '没有符合筛选条件的客户'
+                    : '暂无客户'
                 }}
               </div>
             </template>
@@ -330,6 +397,22 @@ onBeforeUnmount(() => {
 </template>
 
 <style scoped>
+.contact-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 140px), 1fr));
+  gap: 8px;
+  width: 100%;
+  max-width: 508px;
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+
+.contact-cards > li {
+  width: 100%;
+  max-width: 164px;
+}
+
 .customers-grid :deep(.vxe-grid[data-vben-grid] .vxe-toolbar) {
   flex-wrap: wrap;
   height: auto;

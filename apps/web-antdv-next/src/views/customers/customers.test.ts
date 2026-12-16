@@ -5,6 +5,8 @@ import type { Customer } from '#/api';
 import { createApp, nextTick } from 'vue';
 import { createMemoryHistory, createRouter, RouterView } from 'vue-router';
 
+import { setupI18n } from '@vben/locales';
+
 import {
   afterEach,
   assert,
@@ -68,11 +70,6 @@ vi.mock('@vben/stores', async (original) => ({
   useAccessStore: () => ({ accessToken: 'test' }),
   useUserStore: () => store,
 }));
-vi.mock('#/locales', () => ({ $t: (key: string) => key }));
-vi.mock('@vben/locales', async (original) => ({
-  ...(await original<typeof import('@vben/locales')>()),
-  $t: (key: string) => key,
-}));
 
 const customer: Customer = {
   id: 'target',
@@ -86,6 +83,10 @@ const page = { items: [customer], total: 1, total_pages: 1 };
 let app: ReturnType<typeof createApp> | undefined;
 
 beforeAll(async () => {
+  await setupI18n(createApp({}), {
+    initialLocale: 'zh-CN',
+    defaultLocale: 'zh-CN',
+  });
   await initComponentAdapter();
   await initSetupVbenForm();
 });
@@ -131,14 +132,14 @@ function click(element: HTMLElement | null | undefined) {
 
 function button(text: string) {
   return [...document.querySelectorAll('button')].find(
-    (el) => el.textContent?.trim() === text,
+    (el) => el.textContent?.replaceAll(/\s/g, '') === text,
   );
 }
 
 function dialogButton(text: string) {
   return [
     ...document.querySelectorAll<HTMLButtonElement>('[role=dialog] button'),
-  ].find((el) => el.textContent?.trim() === text);
+  ].find((el) => el.textContent?.replaceAll(/\s/g, '') === text);
 }
 
 function fill(input: HTMLInputElement | null | undefined, value: string) {
@@ -168,18 +169,22 @@ it('联系人整体替换、清空、空行和省略', () => {
     ],
   });
   expect(cleanContacts([{}])).toEqual([]);
-  expect(contactError({ name: '张' })).toBe('contactNameHint');
-  expect(contactError({ description: 'a'.repeat(11) })).toBe('descriptionHint');
-  expect(contactError({ contact_info: '0'.repeat(16) })).toBe('infoHint');
+  expect(contactError({ name: '张' })).toBe('联系人姓名须为 2–10 个字符');
+  expect(contactError({ description: 'a'.repeat(11) })).toBe(
+    '描述最多 10 个字符',
+  );
+  expect(contactError({ contact_info: '0'.repeat(16) })).toBe(
+    '联系方式最多 15 个字符',
+  );
 });
 it('普通用户查看完整联系人，无写入入口', async () => {
   store.userRoles = ['user'];
   await mount();
-  await vi.waitFor(() => expect(button('customers.view')).toBeDefined());
-  expect(button('customers.edit')).toBeUndefined();
-  expect(button('customers.create')).toBeUndefined();
+  await vi.waitFor(() => expect(button('查看详情')).toBeDefined());
+  expect(button('编辑')).toBeUndefined();
+  expect(button('新建客户')).toBeUndefined();
   expect(document.querySelector('[role=switch]')).toBeNull();
-  click(button('customers.view'));
+  click(button('查看详情'));
   await vi.waitFor(() =>
     expect(document.querySelector('[role=dialog]')?.textContent).toContain(
       '001-23',
@@ -188,16 +193,14 @@ it('普通用户查看完整联系人，无写入入口', async () => {
 });
 async function editCustomer() {
   await mount();
-  await vi.waitFor(() => expect(button('customers.edit')).toBeDefined());
-  click(button('customers.edit'));
-  await vi.waitFor(() =>
-    expect(dialogButton('customers.remove')).toBeDefined(),
-  );
+  await vi.waitFor(() => expect(button('编辑')).toBeDefined());
+  click(button('编辑'));
+  await vi.waitFor(() => expect(dialogButton('移除')).toBeDefined());
 }
 it('删除最后一位联系人提交空数组', async () => {
   await editCustomer();
-  click(dialogButton('customers.remove'));
-  click(dialogButton('customers.save'));
+  click(dialogButton('移除'));
+  click(dialogButton('保存客户'));
   await vi.waitFor(() =>
     expect(api.updateCustomerApi).toHaveBeenCalledWith(customer.id, {
       contacts: [],
@@ -213,19 +216,26 @@ it('姓名需要联系方式，最多三行，单位重名保留输入', async (
   const inputs = () =>
     document.querySelectorAll<HTMLInputElement>('fieldset input');
   fill(inputs()[2], ' ');
-  click(dialogButton('customers.save'));
+  click(dialogButton('保存客户'));
   await vi.waitFor(() =>
-    expect(document.body.textContent).toContain('customers.infoRequired'),
+    expect(document.body.textContent).toContain('请补充联系方式'),
   );
   expect(api.updateCustomerApi).not.toHaveBeenCalled();
   fill(inputs()[2], ' 001-55 ');
   selectType('organization');
-  click(dialogButton('customers.addContact'));
+  await vi.waitFor(() =>
+    expect(
+      document.querySelector(
+        '.customer-type-picker .ant-radio-button-wrapper-checked',
+      )?.textContent,
+    ).toContain('单位'),
+  );
+  click(dialogButton('添加联系人'));
   await nextTick();
-  click(dialogButton('customers.addContact'));
+  click(dialogButton('添加联系人'));
   await nextTick();
-  expect(dialogButton('customers.addContact')?.disabled).toBe(true);
-  click(dialogButton('customers.save'));
+  expect(dialogButton('添加联系人')?.disabled).toBe(true);
+  click(dialogButton('保存客户'));
   await vi.waitFor(() =>
     expect(document.body.textContent).toContain('单位已存在'),
   );
@@ -244,13 +254,11 @@ it('删除时已重新启用，刷新列表并查看最新详情', async () => {
     response: { data: { code: 40_903 } },
   });
   await mount();
-  await vi.waitFor(() => expect(button('customers.delete')).toBeDefined());
-  click(button('customers.delete'));
-  await vi.waitFor(() =>
-    expect(dialogButton('customers.delete')).toBeDefined(),
-  );
-  click(dialogButton('customers.delete'));
-  await vi.waitFor(() => expect(dialogButton('customers.close')).toBeDefined());
+  await vi.waitFor(() => expect(button('删除')).toBeDefined());
+  click(button('删除'));
+  await vi.waitFor(() => expect(dialogButton('删除')).toBeDefined());
+  click(dialogButton('删除'));
+  await vi.waitFor(() => expect(dialogButton('关闭')).toBeDefined());
   expect(api.getCustomersApi).toHaveBeenCalledTimes(2);
   expect(api.getCustomerApi).toHaveBeenCalledWith(
     customer.id,
@@ -265,7 +273,7 @@ it('列表为空时显示空状态', async () => {
   });
   await mount();
   await vi.waitFor(() =>
-    expect(document.body.textContent).toContain('customers.empty'),
+    expect(document.body.textContent).toContain('暂无客户'),
   );
 });
 
@@ -273,10 +281,10 @@ it('列表加载失败后可以重试', async () => {
   api.getCustomersApi.mockRejectedValueOnce(new Error('offline'));
   await mount();
   await vi.waitFor(() =>
-    expect(document.body.textContent).toContain('customers.failed'),
+    expect(document.body.textContent).toContain('客户列表加载失败'),
   );
-  click(button('customers.retry'));
-  await vi.waitFor(() => expect(button('customers.view')).toBeDefined());
+  click(button('重试'));
+  await vi.waitFor(() => expect(button('查看详情')).toBeDefined());
 });
 
 it.each(['enabled', 'disabled'] as const)(
@@ -291,8 +299,7 @@ it.each(['enabled', 'disabled'] as const)(
       document.querySelector<HTMLButtonElement>('[role=switch]');
     await vi.waitFor(() => expect(toggle()).toBeTruthy());
     click(toggle());
-    const action =
-      status === 'enabled' ? 'customers.disable' : 'customers.enable';
+    const action = status === 'enabled' ? '停用' : '启用';
     await vi.waitFor(() => expect(dialogButton(action)).toBeDefined());
     expect(api.setCustomerStatusApi).not.toHaveBeenCalled();
     click(dialogButton(action));
@@ -308,28 +315,31 @@ it.each(['enabled', 'disabled'] as const)(
 function selectType(type: string) {
   const label = [
     ...document.querySelectorAll<HTMLElement>('[role=dialog] label'),
-  ].find((el) => el.textContent?.trim() === `customers.${type}`);
+  ].find(
+    (el) =>
+      el.textContent?.trim() === (type === 'organization' ? '单位' : '个人'),
+  );
   click(label?.querySelector<HTMLInputElement>('input'));
 }
 it('新建个人客户允许同名，类型必选，省略空联系人行', async () => {
   await mount();
-  await vi.waitFor(() => expect(button('customers.create')).toBeDefined());
-  click(button('customers.create'));
+  await vi.waitFor(() => expect(button('新建客户')).toBeDefined());
+  click(button('新建客户'));
   const input = () =>
     document.querySelector<HTMLInputElement>(
-      '[role=dialog] input[placeholder="customers.nameHint"]',
+      '[role=dialog] input[placeholder="请输入 2–50 个字符"]',
     );
   await vi.waitFor(() => expect(input()).toBeTruthy());
   fill(input(), ' 客户甲 ');
-  click(dialogButton('customers.save'));
+  click(dialogButton('保存客户'));
   await vi.waitFor(() =>
-    expect(document.body.textContent).toContain('ui.formRules.selectRequired'),
+    expect(document.body.textContent).toContain('请选择客户类型'),
   );
   expect(api.createCustomerApi).not.toHaveBeenCalled();
   selectType('individual');
-  click(dialogButton('customers.addContact'));
+  click(dialogButton('添加联系人'));
   await nextTick();
-  click(dialogButton('customers.save'));
+  click(dialogButton('保存客户'));
   await vi.waitFor(() =>
     expect(api.createCustomerApi).toHaveBeenCalledWith({
       name: '客户甲',
@@ -343,28 +353,65 @@ it('编辑时目标被删除，停止提交并刷新', async () => {
     response: { data: { code: 40_402 } },
   });
   await editCustomer();
-  click(dialogButton('customers.remove'));
-  click(dialogButton('customers.save'));
-  await vi.waitFor(() =>
-    expect(dialogButton('customers.save')?.disabled).toBe(true),
-  );
+  click(dialogButton('移除'));
+  click(dialogButton('保存客户'));
+  await vi.waitFor(() => expect(dialogButton('保存客户')?.disabled).toBe(true));
   expect(api.getCustomersApi).toHaveBeenCalledTimes(2);
 });
 it('按客户编码查询并刷新保留条件', async () => {
   await mount();
-  await vi.waitFor(() => expect(button('customers.search')).toBeDefined());
+  await vi.waitFor(() => expect(button('查询')).toBeDefined());
   fill(
     document.querySelector<HTMLInputElement>(
-      'input[placeholder="customers.placeholder"]',
+      'input[placeholder="搜索客户名称或编码"]',
     ),
     ' CU0001 ',
   );
-  click(button('customers.search'));
+  click(button('查询'));
   await vi.waitFor(() => expect(api.getCustomersApi).toHaveBeenCalledTimes(2));
   click(document.querySelector<HTMLElement>('.vxe-table-icon-repeat'));
   await vi.waitFor(() => expect(api.getCustomersApi).toHaveBeenCalledTimes(3));
   expect(api.getCustomersApi).toHaveBeenLastCalledWith(
     { keyword: 'CU0001', page: 1, page_size: 20 },
     expect.any(AbortSignal),
+  );
+});
+
+it('联系人列按顺序分卡展示，保留描述和联系方式原文', async () => {
+  api.getCustomersApi.mockResolvedValueOnce({
+    ...page,
+    items: [
+      {
+        ...customer,
+        contacts: [
+          ...customer.contacts,
+          { description: '收货' },
+          { contact_info: '001 02-3' },
+        ],
+      },
+    ],
+  });
+  await mount();
+  const cards = () =>
+    document.querySelectorAll(
+      '.vxe-table--main-wrapper [aria-label="联系人"] > li',
+    );
+  await vi.waitFor(() => expect(cards()).toHaveLength(3));
+  expect(cards()[0]?.firstElementChild?.textContent).toContain('小王');
+  expect(cards()[0]?.firstElementChild?.textContent).toContain('采购');
+  expect(cards()[0]?.lastElementChild?.textContent).toBe('001-23');
+  expect(cards()[1]?.textContent).toBe('收货');
+  expect(cards()[2]?.textContent).toBe('001 02-3');
+});
+it('没有联系人时显示占位符', async () => {
+  api.getCustomersApi.mockResolvedValueOnce({
+    ...page,
+    items: [{ ...customer, contacts: [] }],
+  });
+  await mount();
+  await vi.waitFor(() =>
+    expect(
+      document.querySelector('.vxe-table--main-wrapper tbody')?.textContent,
+    ).toContain('—'),
   );
 });

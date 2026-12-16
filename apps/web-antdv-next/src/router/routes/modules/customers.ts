@@ -1,7 +1,5 @@
 import type { RouteRecordRaw } from 'vue-router';
 
-import { $t } from '#/locales';
-
 const routes: RouteRecordRaw[] = [
   {
     name: 'Customers',
@@ -10,7 +8,7 @@ const routes: RouteRecordRaw[] = [
     meta: {
       authority: ['super_admin', 'admin', 'user'],
       icon: 'lucide:contact-round',
-      title: $t('customers.title'),
+      title: '客户管理',
     },
   },
 ];

@@ -4,7 +4,6 @@ import type { VbenFormSchema } from '@vben/common-ui';
 import { computed, useTemplateRef } from 'vue';
 
 import { AuthenticationLogin, z } from '@vben/common-ui';
-import { $t } from '@vben/locales';
 
 import { useAuthStore } from '#/store';
 
@@ -31,23 +30,20 @@ const formSchema = computed((): VbenFormSchema[] => {
     {
       component: 'VbenInput',
       componentProps: {
-        placeholder: $t('authentication.usernameTip'),
+        placeholder: '请输入用户名',
       },
       fieldName: 'username',
-      label: $t('authentication.username'),
-      rules: z
-        .string()
-        .trim()
-        .min(1, { message: $t('authentication.usernameTip') }),
+      label: '账号',
+      rules: z.string().trim().min(1, { message: '请输入用户名' }),
     },
     {
       component: 'VbenInputPassword',
       componentProps: {
-        placeholder: $t('authentication.password'),
+        placeholder: '密码',
       },
       fieldName: 'password',
-      label: $t('authentication.password'),
-      rules: z.string().min(1, { message: $t('authentication.passwordTip') }),
+      label: '密码',
+      rules: z.string().min(1, { message: '请输入密码' }),
     },
   ];
 });

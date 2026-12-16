@@ -22,7 +22,7 @@ import { useVbenForm } from '#/adapter/form';
 import { useVbenVxeGrid } from '#/adapter/vxe-table';
 import { getBrandApi, getBrandsApi } from '#/api';
 import { ApiErrorCode, getApiErrorCode } from '#/api/error-codes';
-import { $t } from '#/locales';
+import { statusLabels } from '#/forms/labels';
 import { formatApiTime } from '#/utils/format-api-time';
 
 import BrandDialog from './brand-dialog.vue';
@@ -52,7 +52,7 @@ const [Search, searchApi] = useVbenForm({
   wrapperClass: 'grid-cols-1 md:grid-cols-[2fr_1fr_auto]',
   schema: searchFields(),
   submitOnEnter: true,
-  submitButtonOptions: { content: $t('brands.search') },
+  submitButtonOptions: { content: '查询' },
   handleSubmit(values) {
     const keyword = values.keyword?.trim();
     filters.value = {
@@ -70,7 +70,7 @@ const [Search, searchApi] = useVbenForm({
 
 const [Grid, gridApi] = useVbenVxeGrid<Brand>({
   gridClass: 'px-4 pb-5 pt-2 md:px-5',
-  tableTitle: $t('brands.title'),
+  tableTitle: '品牌管理',
   gridOptions: {
     id: 'brands',
     toolbarConfig: { refreshOptions: { queryMethod: () => load() } },
@@ -83,20 +83,20 @@ const [Grid, gridApi] = useVbenVxeGrid<Brand>({
     columns: [
       {
         field: 'code',
-        title: $t('brands.code'),
+        title: '品牌编码',
         width: 120,
         align: 'left',
       },
       {
         field: 'name',
-        title: $t('brands.name'),
+        title: '品牌名称',
         width: 160,
         align: 'left',
         showOverflow: 'tooltip',
       },
       {
         field: 'company_name',
-        title: $t('brands.company_name'),
+        title: '品牌企业名称',
         minWidth: 270,
         align: 'left',
         showOverflow: 'tooltip',
@@ -104,20 +104,20 @@ const [Grid, gridApi] = useVbenVxeGrid<Brand>({
       },
       {
         field: 'status',
-        title: $t('brands.status'),
+        title: '状态',
         width: 126,
         slots: { default: 'status' },
       },
       {
         field: 'created_at',
-        title: $t('brands.created_at'),
+        title: '创建时间',
         minWidth: 184,
         formatter: ({ cellValue }: { cellValue: string }) =>
           formatApiTime(cellValue),
       },
       {
         field: 'actions',
-        title: $t('brands.actions'),
+        title: '操作',
         fixed: window.matchMedia('(min-width: 768px)').matches
           ? 'right'
           : undefined,
@@ -249,11 +249,11 @@ onBeforeUnmount(() => {
               class="erp-body text-muted-foreground mr-3"
               role="status"
             >
-              {{ $t('brands.loadingDetail') }}
+              正在加载品牌资料…
             </span>
             <Button v-if="allowed" type="primary" @click="open('create')">
               <template #icon><Plus class="size-4" /></template>
-              {{ $t('brands.create') }}
+              新建品牌
             </Button>
           </template>
           <template #status="{ row }">
@@ -261,14 +261,14 @@ onBeforeUnmount(() => {
               v-if="!allowed"
               :color="row.status === 'enabled' ? 'green' : 'default'"
             >
-              {{ $t(`brands.${row.status}`) }}
+              {{ statusLabels[row.status] }}
             </Tag>
             <Switch
               v-else
-              :aria-label="`${row.name} · ${$t('brands.status')}`"
+              :aria-label="`${row.name} · ${'状态'}`"
               :checked="row.status === 'enabled'"
-              :checked-children="$t('brands.enabled')"
-              :un-checked-children="$t('brands.disabled')"
+              checked-children="启用"
+              un-checked-children="停用"
               :disabled="!!dialog"
               @change="
                 open(row.status === 'enabled' ? 'disable' : 'enable', row)
@@ -276,13 +276,16 @@ onBeforeUnmount(() => {
             />
           </template>
           <template #actions="{ row }">
-            <div class="inline-flex items-center gap-1">
+            <div
+              class="grid items-center justify-items-center gap-1"
+              :class="{ 'grid-cols-3': allowed }"
+            >
               <Button type="link" size="small" @click="open('view', row)">
-                {{ $t('brands.view') }}
+                查看详情
               </Button>
               <template v-if="allowed">
                 <Button type="link" size="small" @click="open('edit', row)">
-                  {{ $t('brands.edit') }}
+                  编辑
                 </Button>
                 <Button
                   v-if="row.status === 'disabled'"
@@ -291,27 +294,23 @@ onBeforeUnmount(() => {
                   danger
                   @click="open('delete', row)"
                 >
-                  {{ $t('brands.delete') }}
+                  删除
                 </Button>
               </template>
             </div>
           </template>
           <template #empty>
             <template v-if="!loading">
-              <div v-if="forbidden">{{ $t('brands.forbidden') }}</div>
+              <div v-if="forbidden">你没有查看品牌的权限</div>
               <div v-else-if="failed">
-                {{ $t('brands.failed') }}
-                <Button type="link" @click="load()">
-                  {{ $t('brands.retry') }}
-                </Button>
+                品牌列表加载失败
+                <Button type="link" @click="load()"> 重试 </Button>
               </div>
               <div v-else>
                 {{
-                  $t(
-                    filters.status || filters.keyword
-                      ? 'brands.noMatch'
-                      : 'brands.empty',
-                  )
+                  Object.keys(filters).length
+                    ? '没有符合筛选条件的品牌'
+                    : '暂无品牌'
                 }}
               </div>
             </template>

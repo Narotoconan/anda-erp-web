@@ -1,5 +1,11 @@
 import type { Customer, CustomerContact, CustomerInput } from '#/api';
 
+export const customerTypeLabels = { organization: '单位', individual: '个人' };
+export const contactLabels = {
+  name: '姓名',
+  description: '描述',
+  contact_info: '联系方式',
+};
 export type CustomerAction =
   | 'create'
   | 'delete'
@@ -23,24 +29,13 @@ export function cleanContacts(rows: CustomerContact[]) {
 }
 export function contactError(row: CustomerContact) {
   const name = row.name?.trim().match(/./gsu)?.length ?? 0;
-  if (name && (name < 2 || name > 10)) return 'contactNameHint';
+  if (name && (name < 2 || name > 10)) return '联系人姓名须为 2–10 个字符';
   if ((row.description?.trim().match(/./gsu)?.length ?? 0) > 10)
-    return 'descriptionHint';
+    return '描述最多 10 个字符';
   const info = row.contact_info?.trim().match(/./gsu)?.length ?? 0;
-  if (name && !info) return 'infoRequired';
-  if (info > 15) return 'infoHint';
+  if (name && !info) return '请补充联系方式';
+  if (info > 15) return '联系方式最多 15 个字符';
   return undefined;
-}
-export function contactSummary(rows: CustomerContact[]) {
-  return (
-    rows
-      .map((row) =>
-        [row.name, row.description, row.contact_info]
-          .filter(Boolean)
-          .join(' · '),
-      )
-      .join(' / ') || '—'
-  );
 }
 export function contactsChanged(
   original: CustomerContact[],

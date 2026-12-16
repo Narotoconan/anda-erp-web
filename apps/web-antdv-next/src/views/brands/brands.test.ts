@@ -66,7 +66,7 @@ vi.mock('@vben/stores', async (original) => ({
   useAccessStore: () => ({ accessToken: 'test' }),
   useUserStore: () => store,
 }));
-vi.mock('#/locales', () => ({ $t: (key: string) => key }));
+
 vi.mock('@vben/locales', async (original) => ({
   ...(await original<typeof import('@vben/locales')>()),
   $t: (key: string) => key,
@@ -128,14 +128,14 @@ function click(element: HTMLElement | null | undefined) {
 
 function button(text: string) {
   return [...document.querySelectorAll('button')].find(
-    (el) => el.textContent?.trim() === text,
+    (el) => el.textContent?.replaceAll(/\s/g, '') === text,
   );
 }
 
 function dialogButton(text: string) {
   return [
     ...document.querySelectorAll<HTMLButtonElement>('[role=dialog] button'),
-  ].find((el) => el.textContent?.trim() === text);
+  ].find((el) => el.textContent?.replaceAll(/\s/g, '') === text);
 }
 
 function fill(input: HTMLInputElement | null | undefined, value: string) {
@@ -155,11 +155,11 @@ it('清空选填项只提交变更字段', () => {
 it('普通用户只能查看详情', async () => {
   store.userRoles = ['user'];
   await mount();
-  await vi.waitFor(() => expect(button('brands.view')).toBeDefined());
-  expect(button('brands.create')).toBeUndefined();
-  expect(button('brands.edit')).toBeUndefined();
+  await vi.waitFor(() => expect(button('查看详情')).toBeDefined());
+  expect(button('新建品牌')).toBeUndefined();
+  expect(button('编辑')).toBeUndefined();
   expect(document.querySelector('[role=switch]')).toBeNull();
-  click(button('brands.view'));
+  click(button('查看详情'));
   await vi.waitFor(() =>
     expect(document.querySelector('[role=dialog]')?.textContent).toContain(
       '保留',
@@ -174,15 +174,15 @@ it.each(['品牌名称已存在', '品牌企业名称已存在'])(
       response: { data: { code: 40_902, message, data: null } },
     });
     await mount();
-    await vi.waitFor(() => expect(button('brands.edit')).toBeDefined());
-    expect(button('brands.delete')).toBeUndefined();
-    click(button('brands.edit'));
+    await vi.waitFor(() => expect(button('编辑')).toBeDefined());
+    expect(button('删除')).toBeUndefined();
+    click(button('编辑'));
     const inputs = () =>
       document.querySelectorAll<HTMLInputElement>('[role=dialog] input');
     await vi.waitFor(() => expect(inputs()[1]?.value).toBe('原企业'));
     fill(inputs()[0], ' 新品牌 ');
     fill(inputs()[1], '新企业');
-    click(dialogButton('brands.save'));
+    click(dialogButton('保存品牌'));
     await vi.waitFor(() =>
       expect(
         document.querySelector('[role=dialog] .ant-alert')?.textContent,
@@ -205,11 +205,11 @@ it('删除时已重新启用，刷新列表并查看最新详情', async () => {
     response: { data: { code: 40_903 } },
   });
   await mount();
-  await vi.waitFor(() => expect(button('brands.delete')).toBeDefined());
-  click(button('brands.delete'));
-  await vi.waitFor(() => expect(dialogButton('brands.delete')).toBeDefined());
-  click(dialogButton('brands.delete'));
-  await vi.waitFor(() => expect(dialogButton('brands.close')).toBeDefined());
+  await vi.waitFor(() => expect(button('删除')).toBeDefined());
+  click(button('删除'));
+  await vi.waitFor(() => expect(dialogButton('删除')).toBeDefined());
+  click(dialogButton('删除'));
+  await vi.waitFor(() => expect(dialogButton('关闭')).toBeDefined());
   expect(api.getBrandsApi).toHaveBeenCalledTimes(2);
   expect(api.getBrandApi).toHaveBeenCalledWith(
     brand.id,
@@ -224,7 +224,7 @@ it('列表为空时显示空状态', async () => {
   });
   await mount();
   await vi.waitFor(() =>
-    expect(document.body.textContent).toContain('brands.empty'),
+    expect(document.body.textContent).toContain('暂无品牌'),
   );
 });
 
@@ -232,27 +232,30 @@ it('列表加载失败后可以重试', async () => {
   api.getBrandsApi.mockRejectedValueOnce(new Error('offline'));
   await mount();
   await vi.waitFor(() =>
-    expect(document.body.textContent).toContain('brands.failed'),
+    expect(document.body.textContent).toContain('品牌列表加载失败'),
   );
-  click(button('brands.retry'));
-  await vi.waitFor(() => expect(button('brands.view')).toBeDefined());
+  click(button('重试'));
+  await vi.waitFor(() => expect(button('查看详情')).toBeDefined());
 });
 
 it('创建品牌时校验去空白后的名称长度并刷新列表', async () => {
   await mount();
-  await vi.waitFor(() => expect(button('brands.create')).toBeDefined());
-  click(button('brands.create'));
+  await vi.waitFor(() => expect(button('新建品牌')).toBeDefined());
+  click(button('新建品牌'));
   const input = () =>
     document.querySelector<HTMLInputElement>('[role=dialog] input');
   await vi.waitFor(() => expect(input()).toBeTruthy());
+  expect(
+    document.querySelector('[role=dialog] .form-group-title')?.textContent,
+  ).toContain('品牌资料');
   fill(input(), ' 单 ');
-  click(dialogButton('brands.save'));
+  click(dialogButton('保存品牌'));
   await vi.waitFor(() =>
-    expect(document.body.textContent).toContain('brands.nameHint'),
+    expect(document.body.textContent).toContain('请输入 2–50 个字符'),
   );
   expect(api.createBrandApi).not.toHaveBeenCalled();
   fill(input(), ' 品牌甲 ');
-  click(dialogButton('brands.save'));
+  click(dialogButton('保存品牌'));
   await vi.waitFor(() =>
     expect(api.createBrandApi).toHaveBeenCalledWith({
       name: '品牌甲',
@@ -274,7 +277,7 @@ it.each(['enabled', 'disabled'] as const)(
       document.querySelector<HTMLButtonElement>('[role=switch]');
     await vi.waitFor(() => expect(toggle()).toBeTruthy());
     click(toggle());
-    const action = status === 'enabled' ? 'brands.disable' : 'brands.enable';
+    const action = status === 'enabled' ? '停用' : '启用';
     await vi.waitFor(() => expect(dialogButton(action)).toBeDefined());
     expect(api.setBrandStatusApi).not.toHaveBeenCalled();
     click(dialogButton(action));
@@ -290,16 +293,18 @@ it('按企业名称查询，移除首尾空白', async () => {
   await mount();
   await vi.waitFor(() =>
     expect(
-      document.querySelector('input[placeholder="brands.placeholder"]'),
+      document.querySelector(
+        'input[placeholder="搜索品牌名称、企业名称、编码或备注"]',
+      ),
     ).toBeTruthy(),
   );
   fill(
     document.querySelector<HTMLInputElement>(
-      'input[placeholder="brands.placeholder"]',
+      'input[placeholder="搜索品牌名称、企业名称、编码或备注"]',
     ),
     ' 原企业 ',
   );
-  click(button('brands.search'));
+  click(button('查询'));
 
   await vi.waitFor(() =>
     expect(api.getBrandsApi).toHaveBeenLastCalledWith(
@@ -316,33 +321,33 @@ it('分列展示编码、名称和创建时间，分页不请求额外统计', a
     total_pages: 2,
   });
   await mount();
-  await vi.waitFor(() => expect(button('brands.view')).toBeDefined());
+  await vi.waitFor(() => expect(button('查看详情')).toBeDefined());
   const headers = [
     ...document.querySelectorAll(
       '.vxe-table--main-wrapper .vxe-header--column',
     ),
   ].map((cell) => cell.textContent?.trim());
   expect(headers).toEqual([
-    'brands.code',
-    'brands.name',
-    'brands.company_name',
-    'brands.status',
-    'brands.created_at',
-    'brands.actions',
+    '品牌编码',
+    '品牌名称',
+    '品牌企业名称',
+    '状态',
+    '创建时间',
+    '操作',
   ]);
   expect(api.getBrandsApi).toHaveBeenCalledTimes(1);
 });
 
 it('工具栏默认隐藏全屏，刷新保留已提交的筛选条件', async () => {
   await mount();
-  await vi.waitFor(() => expect(button('brands.view')).toBeDefined());
+  await vi.waitFor(() => expect(button('查看详情')).toBeDefined());
   fill(
     document.querySelector<HTMLInputElement>(
-      'input[placeholder="brands.placeholder"]',
+      'input[placeholder="搜索品牌名称、企业名称、编码或备注"]',
     ),
     '淮海',
   );
-  click(button('brands.search'));
+  click(button('查询'));
   await vi.waitFor(() => expect(api.getBrandsApi).toHaveBeenCalledTimes(2));
   const toolbar = document.querySelector('.vxe-toolbar');
   assert.isOk(toolbar, '未找到表格工具栏');

@@ -9,7 +9,7 @@ description: 在 Anda ERP 的 Vben 单应用内开发、联调、排查或评审
 
 ## 确认范围与契约
 
-- 涉及页面、组件或交互时先读[设计规范](../../../docs/src/guide/ui-design.md)，使用已有字号、主题和表格默认值。组件用法查[本地示例](../../../docs/src/components/introduction.md)和适配层类型，注意区分 antdv-next 与 ant-design-vue。
+- 设计、调整或评审页面和组件时，优先使用 [apple-design](../apple-design/SKILL.md)。先明确主要任务、信息层级与操作反馈，再按[项目设计规范](../../../docs/src/guide/ui-design.md#apple-风格的页面与组件)选用现有组件，沿用公共排版、主题和表格默认值。组件用法查[本地示例](../../../docs/src/components/introduction.md)和适配层类型，注意区分 antdv-next 与 ant-design-vue。
 - 对接业务前从 AGENTS.md 指定的后端文档目录读取 README.md，按索引查模块 PRD、交互稿和设计。首次接入或调整通用流程读 frontend.md。该目录只读。若本机缺少文档，说明无法核实的部分，继续可独立完成的工作。
 - 在 openapi.json 逐项核对方法、路径、筛选参数、请求体与响应，解析 `$ref`、`allOf`。分别确认列表项、详情和写入字段。区分 UUID、带前导零的业务编号和外层响应码。涉及停用、删除或引用时查 prd/module-relations.md，明确历史回显和新选项的区别。
 
@@ -32,7 +32,7 @@ description: 在 Anda ERP 的 Vben 单应用内开发、联调、排查或评审
 - **请求**。参考 [api/users.ts](../../../apps/web-antdv-next/src/api/users.ts)。统一使用 `#/api/request` 的 requestClient，基础路径已有 `/api`，成功时已提取 data。允许契约中的空数据成功响应。先检查拦截器的提示和会话处理，页面避免重复弹错。按 api-response.md 中的业务码决定重读、定位字段或保留输入。写入结果不确定时先核实状态，避免重复提交。
 - **权限**。沿 `router/routes/modules`、`router/guard.ts`、`router/access.ts` 和 `store/auth.ts` 检查角色来源。分别核对可访问路由、可见操作、资源状态与后端拒绝时的处理。普通目标记录不存在与当前账号失效分开处理。
 - **列表**。参考 [用户管理](../../../apps/web-antdv-next/src/views/users/index.vue) 中的搜索、加载和分页逻辑。复用 `#/adapter/vxe-table`，保证 gridOptions.id 稳定唯一，列 field 稳定，操作列使用 actions。核对金额和数量的对齐。筛选变化时重置页码，防止旧请求覆盖新结果。区分加载失败、空列表和无匹配结果。
-- **表单**。参考同模块 schema.ts、user-dialog.vue 和 use-discard-guard.ts，按业务选择公共弹窗或独立编辑页。复用 `#/adapter/form` 和 useVbenModal。核对保存期间防重、失败保留输入、未保存离开确认、成功后刷新关联视图。同步中英文文案。
+- **表单**。参考同模块 schema.ts、user-dialog.vue 和 use-discard-guard.ts，按业务选择公共弹窗或独立编辑页。复用 `#/adapter/form` 和 useVbenModal。核对保存期间防重、失败保留输入、未保存离开确认、成功后刷新关联视图。按[简体中文文案规范](../../../docs/src/guide/ui-design.md#简体中文文案)直接书写业务文案。
 - **定位问题**。先复现并区分接口、状态、适配层和页面问题。通用修复放在最小共享范围内，避免从单一模块推导全局业务规则。涉及设计规范变更时同步维护设计文档。
 
 ## 验收

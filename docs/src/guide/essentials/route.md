@@ -22,7 +22,7 @@
 
 ### 动态路由
 
-动态路由的配置在对应应用 `src/router/routes/modules` 目录下，可参考当前[首页路由](../../../../apps/web-antdv-next/src/router/routes/modules/dashboard.ts)。下面的页面路径和翻译键用于说明结构，添加页面时需同步创建组件和[中英文文案](../in-depth/locale.md)。每个文件的内容格式如下，与 Vue Router 的路由配置格式一致，以下为二级路由和多级路由的配置。
+动态路由的配置在对应应用 `src/router/routes/modules` 目录下，可参考当前[首页路由](../../../../apps/web-antdv-next/src/router/routes/modules/dashboard.ts)。添加页面时同步创建组件，路由标题按[简体中文文案规范](../ui-design.md#简体中文文案)直接写中文。每个文件的内容格式如下，与 Vue Router 的路由配置格式一致，以下为二级路由和多级路由的配置。
 
 ## 路由定义
 
@@ -42,8 +42,6 @@ import type { RouteRecordRaw } from 'vue-router';
 
 import { VBEN_LOGO_URL } from '@vben/constants';
 
-import { $t } from '#/locales';
-
 const routes: RouteRecordRaw[] = [
   {
     meta: {
@@ -51,7 +49,7 @@ const routes: RouteRecordRaw[] = [
       badgeVariants: 'destructive',
       icon: VBEN_LOGO_URL,
       order: 9999,
-      title: $t('page.vben.title'),
+      title: 示例,
     },
     name: 'VbenProject',
     path: '/vben-admin',
@@ -64,7 +62,7 @@ const routes: RouteRecordRaw[] = [
           badgeType: 'dot',
           badgeVariants: 'destructive',
           icon: 'lucide:copyright',
-          title: $t('page.vben.about'),
+          title: 关于,
         },
       },
     ],
@@ -86,7 +84,6 @@ export default routes;
 ```ts
 import type { RouteRecordRaw } from 'vue-router';
 
-import { $t } from '#/locales';
 
 const routes: RouteRecordRaw[] = [
   {
@@ -94,7 +91,7 @@ const routes: RouteRecordRaw[] = [
       icon: 'ic:baseline-view-in-ar',
       keepAlive: true,
       order: 1000,
-      title: $t('demos.title'),
+      title: 示例,
     },
     name: 'Demos',
     path: '/demos',
@@ -103,7 +100,7 @@ const routes: RouteRecordRaw[] = [
       {
         meta: {
           icon: 'ic:round-menu',
-          title: $t('demos.nested.title'),
+          title: 嵌套菜单,
         },
         name: 'NestedDemos',
         path: 'nested',
@@ -115,7 +112,7 @@ const routes: RouteRecordRaw[] = [
             meta: {
               icon: 'ic:round-menu',
               keepAlive: true,
-              title: $t('demos.nested.menu1'),
+              title: 菜单 1,
             },
           },
           {
@@ -124,7 +121,7 @@ const routes: RouteRecordRaw[] = [
             meta: {
               icon: 'ic:round-menu',
               keepAlive: true,
-              title: $t('demos.nested.menu2'),
+              title: 菜单 2,
             },
             children: [
               {
@@ -134,7 +131,7 @@ const routes: RouteRecordRaw[] = [
                 meta: {
                   icon: 'ic:round-menu',
                   keepAlive: true,
-                  title: $t('demos.nested.menu2_1'),
+                  title: 菜单 2-1,
                 },
               },
             ],
@@ -144,7 +141,7 @@ const routes: RouteRecordRaw[] = [
             path: 'menu3',
             meta: {
               icon: 'ic:round-menu',
-              title: $t('demos.nested.menu3'),
+              title: 菜单 3,
             },
             children: [
               {
@@ -154,7 +151,7 @@ const routes: RouteRecordRaw[] = [
                 meta: {
                   icon: 'ic:round-menu',
                   keepAlive: true,
-                  title: $t('demos.nested.menu3_1'),
+                  title: 菜单 3-1,
                 },
               },
               {
@@ -162,7 +159,7 @@ const routes: RouteRecordRaw[] = [
                 path: 'menu3-2',
                 meta: {
                   icon: 'ic:round-menu',
-                  title: $t('demos.nested.menu3_2'),
+                  title: 菜单 3-2,
                 },
                 children: [
                   {
@@ -173,7 +170,7 @@ const routes: RouteRecordRaw[] = [
                     meta: {
                       icon: 'ic:round-menu',
                       keepAlive: true,
-                      title: $t('demos.nested.menu3_2_1'),
+                      title: 菜单 3-2-1,
                     },
                   },
                 ],
@@ -202,13 +199,11 @@ import type { RouteRecordRaw } from 'vue-router';
 
 import { VBEN_LOGO_URL } from '@vben/constants';
 
-import { $t } from '#/locales';
-
 const routes: RouteRecordRaw[] = [
   {
     meta: {
       icon: 'mdi:home',
-      title: $t('page.home.title'),
+      title: 首页,
     },
     name: 'Home',
     path: '/home',
@@ -219,7 +214,7 @@ const routes: RouteRecordRaw[] = [
         component: () => import('#/views/home/index.vue'),
         meta: {
           icon: 'mdi:home',
-          title: $t('page.home.index'),
+          title: 首页,
         },
       },
     ],
@@ -256,7 +251,7 @@ const routes = [
     path: '/home',
     meta: {
       icon: 'mdi:home',
-      title: $t('page.home.title'),
+      title: 首页,
     },
   },
 ];

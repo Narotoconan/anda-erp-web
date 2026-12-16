@@ -1,8 +1,10 @@
 # 国际化
 
-[语言配置](../../../../apps/web-antdv-next/src/locales/index.ts) 同步加载业务文案、antdv-next、Day.js 和 VXE 的语言资源。文件名对应翻译键的第一段。例如 `page.dashboard.title` 对应 [中文 page.json](../../../../apps/web-antdv-next/src/locales/langs/zh-CN/page.json) 和 [英文 page.json](../../../../apps/web-antdv-next/src/locales/langs/en-US/page.json) 内的 `dashboard.title`。
+Anda ERP 固定使用简体中文，不提供语言切换。[应用语言配置](../../../../apps/web-antdv-next/src/locales/index.ts) 负责框架和组件库的中文资源。业务文案直接使用中文，详见[简体中文文案规范](../ui-design.md#简体中文文案)。
 
-项目已经集成了 [Vue i18n](https://kazupon.github.io/vue-i18n/)，并且已经配置好了中文和英文的语言包。
+## Vben 国际化机制参考
+
+以下内容保留为通用框架示例，示例中的多语言目录和切换功能不适用于本项目的业务开发。
 
 ## IDE 插件
 

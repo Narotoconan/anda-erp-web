@@ -13,16 +13,16 @@ import {
 } from 'vue';
 
 import { Page } from '@vben/common-ui';
-import { ChevronDown, Plus } from '@vben/icons';
+import { Plus } from '@vben/icons';
 import { useAccessStore, useUserStore } from '@vben/stores';
 
-import { Button, Dropdown, Switch, Tag } from 'antdv-next';
+import { Button, Switch, Tag } from 'antdv-next';
 
 import { useVbenForm } from '#/adapter/form';
 import { useVbenVxeGrid } from '#/adapter/vxe-table';
 import { getUserApi, getUsersApi } from '#/api';
 import { ApiErrorCode, getApiErrorCode } from '#/api/error-codes';
-import { $t } from '#/locales';
+import { roleLabels } from '#/forms/labels';
 import { formatApiTime } from '#/utils/format-api-time';
 
 import { canManage, canReset, cleanFilters } from './model';
@@ -55,7 +55,7 @@ const [Search, searchApi] = useVbenForm({
       : 'grid-cols-1 md:grid-cols-2 xl:grid-cols-[repeat(3,minmax(0,1fr))_auto]',
   schema: searchFields(role.value === 'super_admin'),
   submitOnEnter: true,
-  submitButtonOptions: { content: $t('users.search') },
+  submitButtonOptions: { content: '查询' },
   handleSubmit(values) {
     filters.value = cleanFilters(values);
     return load(1);
@@ -69,7 +69,7 @@ const [Search, searchApi] = useVbenForm({
 
 const [Grid, gridApi] = useVbenVxeGrid<UserAccount>({
   gridClass: 'px-4 pb-5 pt-2 md:px-5',
-  tableTitle: $t('users.title'),
+  tableTitle: '用户管理',
   gridOptions: {
     id: 'users',
     toolbarConfig: { refreshOptions: { queryMethod: () => load() } },
@@ -82,43 +82,43 @@ const [Grid, gridApi] = useVbenVxeGrid<UserAccount>({
     columns: [
       {
         field: 'username',
-        title: $t('authentication.username'),
+        title: '账号',
         minWidth: 182,
         align: 'left',
         slots: { default: 'username' },
       },
       {
         field: 'nickname',
-        title: $t('page.auth.nickname'),
+        title: '昵称',
         minWidth: 140,
         align: 'left',
       },
       {
         field: 'role',
-        title: $t('page.auth.role'),
-        minWidth: 168,
+        title: '角色',
+        width: 140,
         slots: { default: 'role' },
       },
       {
         field: 'status',
-        title: $t('users.status'),
+        title: '账号状态',
         width: 126,
         slots: { default: 'status' },
       },
       {
         field: 'created_at',
-        title: $t('users.created'),
-        minWidth: 184,
+        title: '创建时间',
+        width: 180,
         formatter: ({ cellValue }: { cellValue: string }) =>
           formatApiTime(cellValue),
       },
       {
         field: 'actions',
-        title: $t('users.actions'),
+        title: '操作',
         fixed: window.matchMedia('(min-width: 768px)').matches
           ? 'right'
           : undefined,
-        width: 164,
+        width: role.value === 'super_admin' ? 204 : 128,
         slots: { default: 'actions' },
       },
     ],
@@ -176,22 +176,6 @@ async function load(current = page) {
       gridApi.setLoading(false);
     }
   }
-}
-
-function actionMenu(row: UserAccount) {
-  const items = [];
-  if (canReset(role.value, operatorId.value, row)) {
-    items.push({ key: 'reset', label: $t('users.reset') });
-  }
-  return {
-    items: [
-      ...items,
-      { key: 'delete', label: $t('users.delete'), danger: true },
-    ],
-    onClick: ({ key }: { key: number | string }) => {
-      if (key === 'reset' || key === 'delete') void open(key, row);
-    },
-  };
 }
 
 async function open(action: UserAction, target?: UserAccount) {
@@ -256,11 +240,11 @@ onBeforeUnmount(() => {
               class="erp-body text-muted-foreground mr-3"
               role="status"
             >
-              {{ $t('users.loadingDetail') }}
+              正在加载账号资料…
             </span>
             <Button type="primary" :disabled="!allowed" @click="open('create')">
               <template #icon><Plus class="size-4" /></template>
-              {{ $t('users.create') }}
+              新建账号
             </Button>
           </template>
           <template #username="{ row }">
@@ -285,15 +269,15 @@ onBeforeUnmount(() => {
               "
               variant="filled"
             >
-              {{ $t(`page.auth.roles.${row.role}`) }}
+              {{ roleLabels[row.role] }}
             </Tag>
           </template>
           <template #status="{ row }">
             <Switch
-              :aria-label="`${row.username} · ${$t('users.status')}`"
+              :aria-label="`${row.username} · ${'账号状态'}`"
               :checked="row.status === 'enabled'"
-              :checked-children="$t('users.enabled')"
-              :un-checked-children="$t('users.disabled')"
+              checked-children="启用"
+              un-checked-children="停用"
               :disabled="!allowed || !canManage(role, row) || !!dialog"
               @change="
                 open(row.status === 'enabled' ? 'disable' : 'enable', row)
@@ -303,40 +287,48 @@ onBeforeUnmount(() => {
           <template #actions="{ row }">
             <div
               v-if="allowed && canManage(role, row)"
-              class="inline-flex items-center gap-1"
+              class="grid items-center justify-items-center gap-1"
+              :class="
+                role === 'super_admin'
+                  ? 'grid-cols-[1fr_1.6fr_1fr]'
+                  : 'grid-cols-2'
+              "
             >
               <Button type="link" size="small" @click="open('edit', row)">
-                {{ $t('users.edit') }}
+                编辑
               </Button>
-              <span aria-hidden="true" class="bg-border h-3 w-px"></span>
-              <Dropdown
-                :menu="actionMenu(row)"
-                :trigger="['click']"
-                placement="bottomRight"
+              <Button
+                v-if="canReset(role, operatorId, row)"
+                type="link"
+                size="small"
+                @click="open('reset', row)"
               >
-                <Button type="text" size="small" aria-haspopup="menu">
-                  {{ $t('users.more') }}
-                  <ChevronDown class="size-3.5" />
-                </Button>
-              </Dropdown>
+                重置密码
+              </Button>
+              <Button
+                v-if="row.status === 'disabled'"
+                class="col-start-[-2]"
+                type="link"
+                size="small"
+                danger
+                @click="open('delete', row)"
+              >
+                删除
+              </Button>
             </div>
           </template>
           <template #empty>
             <template v-if="!loading">
-              <div v-if="forbidden">{{ $t('users.forbidden') }}</div>
+              <div v-if="forbidden">你没有查看账号列表的权限</div>
               <div v-else-if="failed">
-                {{ $t('users.failed') }}
-                <Button type="link" @click="load()">
-                  {{ $t('users.retry') }}
-                </Button>
+                账号列表加载失败
+                <Button type="link" @click="load()"> 重试 </Button>
               </div>
               <div v-else>
                 {{
-                  $t(
-                    Object.keys(filters).length
-                      ? 'users.noMatch'
-                      : 'users.empty',
-                  )
+                  Object.keys(filters).length
+                    ? '没有符合筛选条件的账号'
+                    : '暂无账号'
                 }}
               </div>
             </template>

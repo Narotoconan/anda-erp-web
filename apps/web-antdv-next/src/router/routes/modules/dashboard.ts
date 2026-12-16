@@ -1,7 +1,5 @@
 import type { RouteRecordRaw } from 'vue-router';
 
-import { $t } from '#/locales';
-
 const routes: RouteRecordRaw[] = [
   {
     name: 'Dashboard',
@@ -11,7 +9,7 @@ const routes: RouteRecordRaw[] = [
       affixTab: true,
       icon: 'lucide:house',
       order: -1,
-      title: $t('page.dashboard.title'),
+      title: '首页',
     },
   },
 ];

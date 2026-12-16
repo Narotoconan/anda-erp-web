@@ -4,8 +4,6 @@ import { computed, onDeactivated, ref, useTemplateRef } from 'vue';
 import { Profile } from '@vben/common-ui';
 import { useUserStore } from '@vben/stores';
 
-import { $t } from '#/locales';
-
 import ProfileBase from './base-setting.vue';
 import ProfilePasswordSetting from './password-setting.vue';
 
@@ -13,8 +11,8 @@ const userStore = useUserStore();
 const tab = ref('basic');
 const passwordForm = useTemplateRef('passwordForm');
 const tabs = computed(() => [
-  { label: $t('users.basic'), value: 'basic' },
-  { label: $t('users.changePassword'), value: 'password' },
+  { label: '本人资料', value: 'basic' },
+  { label: '修改密码', value: 'password' },
 ]);
 
 // 离开缓存页后卸载改密表单，避免保留密码。
@@ -31,7 +29,7 @@ async function selectTab(value?: string) {
 <template>
   <Profile
     :model-value="tab"
-    :title="$t('page.auth.profile')"
+    title="个人中心"
     :user-info="userStore.userInfo"
     :tabs="tabs"
     @update:model-value="selectTab"

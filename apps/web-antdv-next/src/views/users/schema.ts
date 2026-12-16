@@ -1,16 +1,14 @@
 import type { VbenFormSchema } from '#/adapter/form';
 import type { UserAccount } from '#/api';
+import type { EditorField } from '#/forms/editor';
 
-import { textRule } from '#/forms/account';
-import { $t } from '#/locales';
+import { accountHints, textRule } from '#/forms/account';
+import { roleLabels, statusOptions } from '#/forms/labels';
 
 function roleOptions(superAdmin: boolean) {
-  return (superAdmin ? ['user', 'admin', 'super_admin'] : ['user']).map(
-    (value) => ({
-      value,
-      label: $t(`page.auth.roles.${value}`),
-    }),
-  );
+  return Object.entries(roleLabels)
+    .filter(([value]) => superAdmin || value === 'user')
+    .map(([value, label]) => ({ value, label }));
 }
 
 export function searchFields(superAdmin: boolean): VbenFormSchema[] {
@@ -18,25 +16,22 @@ export function searchFields(superAdmin: boolean): VbenFormSchema[] {
     {
       component: 'Input',
       fieldName: 'username',
-      label: $t('authentication.username'),
+      label: '账号',
       componentProps: { allowClear: true },
     },
     {
       component: 'Input',
       fieldName: 'nickname',
-      label: $t('page.auth.nickname'),
+      label: '昵称',
       componentProps: { allowClear: true },
     },
     {
       component: 'Select',
       fieldName: 'status',
-      label: $t('users.status'),
+      label: '账号状态',
       componentProps: {
         allowClear: true,
-        options: ['enabled', 'disabled'].map((value) => ({
-          value,
-          label: $t(`users.${value}`),
-        })),
+        options: statusOptions,
       },
     },
   ];
@@ -44,7 +39,7 @@ export function searchFields(superAdmin: boolean): VbenFormSchema[] {
     fields.push({
       component: 'Select',
       fieldName: 'role',
-      label: $t('page.auth.role'),
+      label: '角色',
       componentProps: { allowClear: true, options: roleOptions(true) },
     });
   }
@@ -54,15 +49,15 @@ export function searchFields(superAdmin: boolean): VbenFormSchema[] {
 export function profileFields(
   superAdmin: boolean,
   user?: UserAccount,
-): VbenFormSchema[] {
+): EditorField[] {
   return [
     {
       component: 'Input',
       fieldName: 'username',
-      label: $t('authentication.username'),
+      label: '账号',
       componentProps: {
         autocomplete: 'off',
-        placeholder: $t('users.usernameHint'),
+        placeholder: accountHints.username,
       },
       defaultValue: user?.username,
       rules: textRule('username'),
@@ -70,15 +65,16 @@ export function profileFields(
     {
       component: 'Input',
       fieldName: 'nickname',
-      label: $t('page.auth.nickname'),
-      componentProps: { placeholder: $t('users.nicknameHint') },
+      label: '昵称',
+      componentProps: { placeholder: accountHints.nickname },
       defaultValue: user?.nickname,
       rules: textRule('nickname'),
     },
     {
       component: 'Select',
       fieldName: 'role',
-      label: $t('page.auth.role'),
+      formItemClass: 'col-span-full',
+      label: '角色',
       defaultValue: user?.role ?? 'user',
       rules: 'selectRequired',
       componentProps: {

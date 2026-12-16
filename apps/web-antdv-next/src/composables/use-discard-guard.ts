@@ -6,8 +6,6 @@ import { useAccessStore } from '@vben/stores';
 
 import { useConfirmDialog } from '@vueuse/core';
 
-import { $t } from '#/locales';
-
 export function useDiscardGuard(
   isDirty: () => boolean,
   isSaving: () => boolean,
@@ -16,9 +14,9 @@ export function useDiscardGuard(
   const token = access.accessToken;
   const decision = useConfirmDialog();
   const [DiscardModal, modal] = useVbenModal({
-    title: $t('sharedForm.discardTitle'),
-    cancelText: $t('sharedForm.continueEditing'),
-    confirmText: $t('sharedForm.discardAction'),
+    title: '未保存的修改',
+    cancelText: '继续编辑',
+    confirmText: '放弃修改',
     contentClass: 'min-h-0 p-5',
     fullscreenButton: false,
     onConfirm() {

@@ -2,12 +2,14 @@ import type { VbenFormSchema } from '#/adapter/form';
 import type { Customer } from '#/api';
 
 import { z } from '#/adapter/form';
-import { $t } from '#/locales';
+import { statusOptions } from '#/forms/labels';
+
+import { customerTypeLabels } from './model';
 
 function typeOptions() {
-  return ['organization', 'individual'].map((value) => ({
+  return Object.entries(customerTypeLabels).map(([value, label]) => ({
     value,
-    label: $t(`customers.${value}`),
+    label,
   }));
 }
 export function searchFields(): VbenFormSchema[] {
@@ -15,42 +17,43 @@ export function searchFields(): VbenFormSchema[] {
     {
       component: 'Input',
       fieldName: 'keyword',
-      label: $t('customers.keyword'),
+      label: '关键词',
       componentProps: {
         allowClear: true,
-        placeholder: $t('customers.placeholder'),
+        placeholder: '搜索客户名称或编码',
       },
     },
     {
       component: 'Select',
       fieldName: 'customer_type',
-      label: $t('customers.type'),
+      label: '客户类型',
       componentProps: { allowClear: true, options: typeOptions() },
     },
     {
       component: 'Select',
       fieldName: 'status',
-      label: $t('customers.status'),
+      label: '状态',
       componentProps: {
         allowClear: true,
-        options: ['enabled', 'disabled'].map((value) => ({
-          value,
-          label: $t(`customers.${value}`),
-        })),
+        options: statusOptions,
       },
     },
   ];
 }
 
 export function customerFields(target?: Customer): VbenFormSchema[] {
-  const hint = $t('customers.nameHint');
+  const hint = '请输入 2–50 个字符';
   return [
     {
       component: 'Input',
       fieldName: 'name',
-      label: $t('customers.name'),
+      label: '客户名称',
       defaultValue: target?.name ?? '',
-      componentProps: { placeholder: hint },
+      componentProps: {
+        placeholder: hint,
+        size: 'large',
+        class: 'customer-name',
+      },
       rules: z.string({ error: hint }).refine((value) => {
         const length = value.trim().match(/./gsu)?.length ?? 0;
         return length >= 2 && length <= 50;
@@ -59,8 +62,13 @@ export function customerFields(target?: Customer): VbenFormSchema[] {
     {
       component: 'RadioGroup',
       fieldName: 'customer_type',
-      label: $t('customers.type'),
-      componentProps: { options: typeOptions() },
+      label: '客户类型',
+      componentProps: {
+        options: typeOptions(),
+        optionType: 'button',
+        block: true,
+        class: 'customer-type-picker',
+      },
       defaultValue: target?.customer_type,
       rules: 'selectRequired',
     },
