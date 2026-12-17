@@ -1,3 +1,5 @@
+import type { EntityStatus, PageParams, PageResult } from './types';
+
 import { nameConflictFormOptions, requestClient } from './request';
 
 export interface BrandInput {
@@ -8,7 +10,7 @@ export interface BrandInput {
 export interface Brand extends BrandInput {
   id: string;
   code: string;
-  status: 'disabled' | 'enabled';
+  status: EntityStatus;
   created_at: string;
   updated_at: string;
 }
@@ -16,18 +18,10 @@ export interface BrandFilters {
   keyword?: string;
   status?: Brand['status'];
 }
-export interface BrandPage {
-  has_next: boolean;
-  has_prev: boolean;
-  items: Brand[];
-  page: number;
-  page_size: number;
-  total: number;
-  total_pages: number;
-}
+export type BrandPage = PageResult<Brand>;
 
 export function getBrandsApi(
-  params: BrandFilters & { page: number; page_size: number },
+  params: BrandFilters & PageParams,
   signal?: AbortSignal,
 ) {
   return requestClient.get<BrandPage>('/brands', { params, signal });

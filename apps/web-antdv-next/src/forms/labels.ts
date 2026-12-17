@@ -1,7 +1,12 @@
-export const statusLabels = { enabled: '启用', disabled: '停用' };
-export const statusOptions = Object.entries(statusLabels).map(
-  ([value, label]) => ({ value, label }),
-);
+import type { EntityStatus } from '#/api';
+
+import { toSelectOptions } from '#/utils/filters';
+
+export const statusLabels: Record<EntityStatus, string> = {
+  enabled: '启用',
+  disabled: '停用',
+};
+export const statusOptions = toSelectOptions(statusLabels);
 export const roleLabels = {
   user: '普通用户',
   admin: '管理员',

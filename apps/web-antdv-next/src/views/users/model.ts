@@ -1,4 +1,4 @@
-import type { UserAccount, UserFilters, UserProfile } from '#/api';
+import type { UserAccount, UserProfile } from '#/api';
 
 export type UserAction =
   | 'create'
@@ -21,14 +21,6 @@ export function canReset(
   target: UserAccount,
 ) {
   return role === 'super_admin' && operatorId !== target.id;
-}
-
-export function cleanFilters(values: UserFilters): UserFilters {
-  return Object.fromEntries(
-    Object.entries(values)
-      .map(([key, value]) => [key, value?.trim()])
-      .filter(([, value]) => value),
-  );
 }
 
 export function profileChanges(original: UserAccount, values: UserProfile) {

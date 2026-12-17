@@ -18,6 +18,7 @@ import {
   getSupplierRatingApi,
   getSupplierReviewsApi,
 } from '#/api';
+import { useAsyncQuery } from '#/composables/use-async-query';
 import ContactItem from '#/forms/contact-item.vue';
 import RecordStatus from '#/forms/record-status.vue';
 import RecordTimes from '#/forms/record-times.vue';
@@ -25,7 +26,6 @@ import { formatApiTime } from '#/utils/format-api-time';
 
 import { formatShopHost, sourceLabels, validShop } from './model';
 import SourceBadge from './source-badge.vue';
-import { useSupplierQuery } from './use-supplier-query';
 
 const props = defineProps<{ supplier: Supplier }>();
 
@@ -38,7 +38,7 @@ const copiedShopUrl = shallowRef(false);
 let copyTimer: ReturnType<typeof setTimeout> | undefined;
 
 const id = props.supplier.id;
-const rating = useSupplierQuery((signal) => getSupplierRatingApi(id, signal));
+const rating = useAsyncQuery((signal) => getSupplierRatingApi(id, signal));
 const summary = rating.data;
 const hasRating = computed(
   () =>
@@ -88,7 +88,7 @@ const shopHost = computed(() =>
   props.supplier.shop_url ? formatShopHost(props.supplier.shop_url) : '',
 );
 
-const reviews = useSupplierQuery((signal) =>
+const reviews = useAsyncQuery((signal) =>
   getSupplierReviewsApi(
     id,
     {
@@ -102,7 +102,7 @@ const reviews = useSupplierQuery((signal) =>
 );
 
 const orderId = shallowRef('');
-const order = useSupplierQuery((signal) =>
+const order = useAsyncQuery((signal) =>
   getPurchaseOrderApi(orderId.value, signal),
 );
 const original = order.data;

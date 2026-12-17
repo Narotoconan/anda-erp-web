@@ -1,3 +1,5 @@
+import type { EntityStatus, PageParams, PageResult } from './types';
+
 import { nameConflictFormOptions, requestClient } from './request';
 
 export type SupplierSource =
@@ -21,7 +23,7 @@ export interface Supplier {
   code: string;
   name: string;
   source: SupplierSource;
-  status: 'disabled' | 'enabled';
+  status: EntityStatus;
   purchase_platform?: null | string;
   shop_url?: null | string;
   contacts: SupplierContact[];
@@ -33,21 +35,13 @@ export interface SupplierFilters {
   source?: SupplierSource;
   status?: Supplier['status'];
 }
-interface Page<T> {
-  items: T[];
-  page: number;
-  page_size: number;
-  total: number;
-  total_pages: number;
-  has_next: boolean;
-  has_prev: boolean;
-}
-type Paging = { page: number; page_size: number };
+export type SupplierPage = PageResult<Supplier>;
+
 export function getSuppliersApi(
-  params: SupplierFilters & { page: number; page_size: number },
+  params: PageParams & SupplierFilters,
   signal?: AbortSignal,
 ) {
-  return requestClient.get<Page<Supplier>>('/suppliers', { params, signal });
+  return requestClient.get<SupplierPage>('/suppliers', { params, signal });
 }
 
 export function getSupplierApi(id: string, signal?: AbortSignal) {
@@ -164,24 +158,27 @@ export function getSupplierRatingApi(id: string, signal?: AbortSignal) {
 }
 export function getSupplierReviewsApi(
   id: string,
-  params: Paging & {
+  params: PageParams & {
     score?: number;
     only_commented?: boolean;
     sku_code?: string;
   },
   signal?: AbortSignal,
 ) {
-  return requestClient.get<Page<SupplierReview>>(`/suppliers/${id}/reviews`, {
-    params,
-    signal,
-  });
+  return requestClient.get<PageResult<SupplierReview>>(
+    `/suppliers/${id}/reviews`,
+    {
+      params,
+      signal,
+    },
+  );
 }
 export function getSuppliedSkusApi(
   id: string,
-  params: Paging,
+  params: PageParams,
   signal?: AbortSignal,
 ) {
-  return requestClient.get<Page<SuppliedSku>>(`/suppliers/${id}/skus`, {
+  return requestClient.get<PageResult<SuppliedSku>>(`/suppliers/${id}/skus`, {
     params,
     signal,
   });
@@ -205,10 +202,10 @@ export function getSupplyOptionsApi(id: string, signal?: AbortSignal) {
 }
 export function getSupplierOrdersApi(
   id: string,
-  params: Paging,
+  params: PageParams,
   signal?: AbortSignal,
 ) {
-  return requestClient.get<Page<OrderSummary>>('/purchase-orders', {
+  return requestClient.get<PageResult<OrderSummary>>('/purchase-orders', {
     params: { ...params, supplier_id: id },
     signal,
   });

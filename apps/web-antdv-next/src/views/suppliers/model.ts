@@ -1,17 +1,14 @@
 import type {
+  CrudAction,
   Supplier,
   SupplierContact,
   SupplierInput,
   SupplierSource,
 } from '#/api';
 
-export type SupplierAction =
-  | 'create'
-  | 'delete'
-  | 'disable'
-  | 'edit'
-  | 'enable'
-  | 'view';
+import { unicodeLength } from '#/forms/validation';
+
+export type SupplierAction = CrudAction;
 
 export const sourceLabels: Record<SupplierSource, string> = {
   regional_agent: '区域代理',
@@ -45,16 +42,12 @@ export const quickPlatforms = [
   '拼多多',
 ] as const;
 
-export function canWrite(roles: string[]) {
-  return roles.includes('super_admin') || roles.includes('admin');
-}
-
 export function validShop(value: string) {
   const link = value.trim();
   if (
     !/^https?:\/\/[^/\s?#]+/iu.test(link) ||
     /[\s\\]/u.test(link) ||
-    (link.match(/./gsu)?.length ?? 0) > 2048
+    unicodeLength(link, false) > 2048
   )
     return false;
   return URL.canParse(link);
@@ -98,8 +91,8 @@ export function formatShopHost(url: string): string {
 }
 
 export function contactError(row: SupplierContact) {
-  const n = row.name.trim().match(/./gsu)?.length ?? 0;
-  const info = row.contact_info.trim().match(/./gsu)?.length ?? 0;
+  const n = unicodeLength(row.name);
+  const info = unicodeLength(row.contact_info);
   return {
     name: n > 0 && n <= 10 ? '' : '请输入 1–10 个字符',
     contact_info: info > 0 && info <= 100 ? '' : '请输入 1–100 个字符',

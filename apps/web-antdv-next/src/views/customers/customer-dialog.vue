@@ -8,10 +8,9 @@ import type {
   CustomerInput,
 } from '#/api';
 
-import { onMounted, ref } from 'vue';
+import { ref, shallowRef } from 'vue';
 
-import { useVbenModal } from '@vben/common-ui';
-import { useAccessStore, useUserStore } from '@vben/stores';
+import { useUserStore } from '@vben/stores';
 
 import { Alert, Button, message } from 'antdv-next';
 
@@ -22,13 +21,8 @@ import {
   setCustomerStatusApi,
   updateCustomerApi,
 } from '#/api';
-import {
-  ApiErrorCode,
-  getApiErrorCode,
-  getApiErrorMessage,
-  isWriteResultUncertain,
-} from '#/api/error-codes';
-import { useDiscardGuard } from '#/composables/use-discard-guard';
+import { ApiErrorCode, getApiErrorMessage } from '#/api/error-codes';
+import { useEntityDialog } from '#/composables/use-entity-dialog';
 import ContactItem from '#/forms/contact-item.vue';
 import {
   detailModalOptions,
@@ -39,10 +33,10 @@ import { discardPrompt, unchangedMessage } from '#/forms/labels';
 import RecordStatus from '#/forms/record-status.vue';
 import RecordSummary from '#/forms/record-summary.vue';
 import RecordTimes from '#/forms/record-times.vue';
+import { isAdminRole } from '#/utils/roles';
 
 import ContactEditor from './contact-editor.vue';
 import {
-  canWrite,
   cleanContacts,
   contactError,
   contactsChanged,
@@ -51,6 +45,7 @@ import {
   normalizeCustomer,
 } from './model';
 import { customerFields } from './schema';
+
 const props = defineProps<{ action: CustomerAction; target?: Customer }>();
 const emit = defineEmits<{
   close: [];
@@ -73,20 +68,14 @@ const notices: Partial<Record<CustomerAction, string>> = {
 };
 const { action, target } = props;
 const users = useUserStore();
-
-const access = useAccessStore();
-const token = access.accessToken;
-
-const busy = ref(false);
-const conflict = ref<string>();
-const invalidTarget = ref(false);
+const conflict = shallowRef<string>();
 const editing = action === 'create' || action === 'edit';
 const changingStatus = action === 'enable' || action === 'disable';
 const destructive = action === 'disable' || action === 'delete';
 const contacts = ref<CustomerContact[]>(
   (target?.contacts ?? []).map((row) => ({ ...row })),
 );
-const removed = ref<{ row: CustomerContact; index: number }>();
+const removed = shallowRef<{ index: number; row: CustomerContact }>();
 function removeContact(index: number) {
   const [row] = contacts.value.splice(index, 1);
   if (row && cleanContacts([row]).length > 0) removed.value = { row, index };
@@ -107,7 +96,7 @@ function updateContact(
   const row = contacts.value[index];
   if (row) row[field] = value;
 }
-const validateContacts = ref(false);
+const validateContacts = shallowRef(false);
 const detail =
   action === 'view' && target && 'created_at' in target
     ? (target as CustomerDetail)
@@ -123,52 +112,37 @@ const [Form, formApi] = useVbenForm({
   handleValuesChange() {
     conflict.value = undefined;
   },
-
   handleSubmit: (values) =>
     save({ ...values, contacts: contacts.value } as CustomerInput),
 });
 
-const { canClose, DiscardModal } = useDiscardGuard(
-  () =>
-    !!formApi.form.meta?.dirty ||
-    contactsChanged(target?.contacts ?? [], contacts.value),
-  () => busy.value,
-);
+const { DiscardModal, Modal, busy, invalidTarget, modalApi, runWrite } =
+  useEntityDialog({
+    isDirty: () =>
+      !!formApi.form.meta?.dirty ||
+      contactsChanged(target?.contacts ?? [], contacts.value),
+    modalOptions:
+      action === 'view'
+        ? detailModalOptions
+        : editorModalOptions(editing, changingStatus),
+    onClose: () => emit('close'),
+    onRefresh: (page) => emit('refresh', page),
+  });
 
-const [Modal, modalApi] = useVbenModal({
-  closeOnClickModal: false,
-  fullscreenButton: false,
-  ...(action === 'view'
-    ? detailModalOptions
-    : editorModalOptions(editing, changingStatus)),
-  onBeforeClose: canClose,
-  onOpenChange(open) {
-    if (!open) emit('close');
-  },
-});
-
-onMounted(() => modalApi.open());
-
-async function save(values?: CustomerInput) {
-  if (
-    busy.value ||
-    invalidTarget.value ||
-    token !== access.accessToken ||
-    !canWrite(users.userRoles)
-  )
-    return;
-  if (editing && contacts.value.some(contactError)) return;
-  conflict.value = undefined;
-  busy.value = true;
-  try {
-    if (action === 'create' && values) {
-      await createCustomerApi(normalizeCustomer(values));
-    } else if (target) {
+function save(values?: CustomerInput) {
+  return runWrite(
+    async () => {
+      conflict.value = undefined;
+      if (action === 'create' && values) {
+        await createCustomerApi(normalizeCustomer(values));
+        return;
+      }
+      if (!target) return false;
       switch (action) {
         case 'delete': {
-          if (target.status !== 'disabled') return;
+          if (target.status !== 'disabled') return false;
           await deleteCustomerApi(target.id);
-          break;
+          return;
         }
         case 'disable':
         case 'enable': {
@@ -176,55 +150,52 @@ async function save(values?: CustomerInput) {
             target.id,
             action === 'enable' ? 'enabled' : 'disabled',
           );
-          break;
+          return;
         }
         case 'edit': {
-          if (!values) return;
+          if (!values) return false;
           const changes = customerChanges(target, values);
           if (Object.keys(changes).length === 0) {
             message.info(unchangedMessage);
-            return;
+            return false;
           }
           await updateCustomerApi(target.id, changes);
-          break;
-        }
-        default: {
           return;
         }
+        default: {
+          return false;
+        }
       }
-    } else return;
-  } catch (error) {
-    if (token !== access.accessToken) return;
-    const code = getApiErrorCode(error);
-    if (editing && code === ApiErrorCode.NameExists) {
-      conflict.value = [
-        getApiErrorMessage(error),
-        '请核对客户类型，并查找同名单位（含已停用单位）。',
-      ]
-        .filter(Boolean)
-        .join(' ');
-    } else if (
-      action === 'delete' &&
-      code === ApiErrorCode.DisableBeforeDelete &&
-      target
-    ) {
-      emit('close');
-      emit('refresh');
-      emit('review', target);
-    } else {
-      invalidTarget.value =
-        code === ApiErrorCode.ResourceNotFound ||
-        code === ApiErrorCode.Forbidden;
-      if (invalidTarget.value || isWriteResultUncertain(code)) emit('refresh');
-    }
-    return;
-  } finally {
-    busy.value = false;
-  }
-  if (token !== access.accessToken) return;
-  message.success('操作成功');
-  emit('close');
-  emit('refresh', action === 'create' ? 1 : undefined);
+    },
+    {
+      canRun: () =>
+        isAdminRole(users.userRoles) &&
+        !(editing && contacts.value.some(contactError)),
+      refreshPage: action === 'create' ? 1 : undefined,
+      onError(error, code) {
+        if (editing && code === ApiErrorCode.NameExists) {
+          conflict.value = [
+            getApiErrorMessage(error),
+            '请核对客户类型，并查找同名单位（含已停用单位）。',
+          ]
+            .filter(Boolean)
+            .join(' ');
+          return true;
+        }
+        if (
+          action === 'delete' &&
+          code === ApiErrorCode.DisableBeforeDelete &&
+          target
+        ) {
+          emit('close');
+          emit('refresh');
+          emit('review', target);
+          return true;
+        }
+        return false;
+      },
+    },
+  );
 }
 
 function confirm() {

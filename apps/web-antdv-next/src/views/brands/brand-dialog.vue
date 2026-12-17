@@ -3,10 +3,9 @@ import type { BrandAction } from './model';
 
 import type { Brand, BrandInput } from '#/api';
 
-import { onMounted, ref } from 'vue';
+import { shallowRef } from 'vue';
 
-import { useVbenModal } from '@vben/common-ui';
-import { useAccessStore, useUserStore } from '@vben/stores';
+import { useUserStore } from '@vben/stores';
 
 import { Alert, Button, message } from 'antdv-next';
 
@@ -17,13 +16,8 @@ import {
   setBrandStatusApi,
   updateBrandApi,
 } from '#/api';
-import {
-  ApiErrorCode,
-  getApiErrorCode,
-  getApiErrorMessage,
-  isWriteResultUncertain,
-} from '#/api/error-codes';
-import { useDiscardGuard } from '#/composables/use-discard-guard';
+import { ApiErrorCode, getApiErrorMessage } from '#/api/error-codes';
+import { useEntityDialog } from '#/composables/use-entity-dialog';
 import {
   detailModalOptions,
   editorFieldConfig,
@@ -33,9 +27,11 @@ import {
 import { discardPrompt, unchangedMessage } from '#/forms/labels';
 import RecordSummary from '#/forms/record-summary.vue';
 import RecordTimes from '#/forms/record-times.vue';
+import { isAdminRole } from '#/utils/roles';
 
-import { brandChanges, canWrite, normalizeBrand } from './model';
+import { brandChanges, normalizeBrand } from './model';
 import { brandFields } from './schema';
+
 const props = defineProps<{ action: BrandAction; target?: Brand }>();
 const emit = defineEmits<{
   close: [];
@@ -62,13 +58,7 @@ const detailLabels = {
 };
 const { action, target } = props;
 const users = useUserStore();
-
-const access = useAccessStore();
-const token = access.accessToken;
-
-const busy = ref(false);
-const conflict = ref<string>();
-const invalidTarget = ref(false);
+const conflict = shallowRef<string>();
 const editing = action === 'create' || action === 'edit';
 const changingStatus = action === 'enable' || action === 'disable';
 const destructive = action === 'disable' || action === 'delete';
@@ -92,48 +82,34 @@ const [Form, formApi] = useVbenForm({
   handleValuesChange() {
     conflict.value = undefined;
   },
-
   handleSubmit: (values) => save(values as BrandInput),
 });
 
-const { canClose, DiscardModal } = useDiscardGuard(
-  () => !!formApi.form.meta?.dirty,
-  () => busy.value,
-);
+const { DiscardModal, Modal, busy, invalidTarget, modalApi, runWrite } =
+  useEntityDialog({
+    isDirty: () => !!formApi.form.meta?.dirty,
+    modalOptions:
+      action === 'view'
+        ? detailModalOptions
+        : editorModalOptions(editing, changingStatus),
+    onClose: () => emit('close'),
+    onRefresh: (page) => emit('refresh', page),
+  });
 
-const [Modal, modalApi] = useVbenModal({
-  closeOnClickModal: false,
-  fullscreenButton: false,
-  ...(action === 'view'
-    ? detailModalOptions
-    : editorModalOptions(editing, changingStatus)),
-  onBeforeClose: canClose,
-  onOpenChange(open) {
-    if (!open) emit('close');
-  },
-});
-
-onMounted(() => modalApi.open());
-
-async function save(values?: BrandInput) {
-  if (
-    busy.value ||
-    invalidTarget.value ||
-    token !== access.accessToken ||
-    !canWrite(users.userRoles)
-  )
-    return;
-  conflict.value = undefined;
-  busy.value = true;
-  try {
-    if (action === 'create' && values) {
-      await createBrandApi(normalizeBrand(values));
-    } else if (target) {
+function save(values?: BrandInput) {
+  return runWrite(
+    async () => {
+      conflict.value = undefined;
+      if (action === 'create' && values) {
+        await createBrandApi(normalizeBrand(values));
+        return;
+      }
+      if (!target) return false;
       switch (action) {
         case 'delete': {
-          if (target.status !== 'disabled') return;
+          if (target.status !== 'disabled') return false;
           await deleteBrandApi(target.id);
-          break;
+          return;
         }
         case 'disable':
         case 'enable': {
@@ -141,51 +117,46 @@ async function save(values?: BrandInput) {
             target.id,
             action === 'enable' ? 'enabled' : 'disabled',
           );
-          break;
+          return;
         }
         case 'edit': {
-          if (!values) return;
+          if (!values) return false;
           const changes = brandChanges(target, values);
           if (Object.keys(changes).length === 0) {
             message.info(unchangedMessage);
-            return;
+            return false;
           }
           await updateBrandApi(target.id, changes);
-          break;
-        }
-        default: {
           return;
         }
+        default: {
+          return false;
+        }
       }
-    } else return;
-  } catch (error) {
-    if (token !== access.accessToken) return;
-    const code = getApiErrorCode(error);
-    if (editing && code === ApiErrorCode.NameExists) {
-      // 品牌名称和企业名称共用业务码，服务端没有返回冲突字段。
-      conflict.value = getApiErrorMessage(error);
-    } else if (
-      action === 'delete' &&
-      code === ApiErrorCode.DisableBeforeDelete &&
-      target
-    ) {
-      emit('close');
-      emit('refresh');
-      emit('review', target);
-    } else {
-      invalidTarget.value =
-        code === ApiErrorCode.ResourceNotFound ||
-        code === ApiErrorCode.Forbidden;
-      if (invalidTarget.value || isWriteResultUncertain(code)) emit('refresh');
-    }
-    return;
-  } finally {
-    busy.value = false;
-  }
-  if (token !== access.accessToken) return;
-  message.success('操作成功');
-  emit('close');
-  emit('refresh', action === 'create' ? 1 : undefined);
+    },
+    {
+      canRun: () => isAdminRole(users.userRoles),
+      refreshPage: action === 'create' ? 1 : undefined,
+      onError(error, code) {
+        if (editing && code === ApiErrorCode.NameExists) {
+          // 品牌名称和企业名称共用业务码，服务端没有返回冲突字段。
+          conflict.value = getApiErrorMessage(error);
+          return true;
+        }
+        if (
+          action === 'delete' &&
+          code === ApiErrorCode.DisableBeforeDelete &&
+          target
+        ) {
+          emit('close');
+          emit('refresh');
+          emit('review', target);
+          return true;
+        }
+        return false;
+      },
+    },
+  );
 }
 
 function confirm() {

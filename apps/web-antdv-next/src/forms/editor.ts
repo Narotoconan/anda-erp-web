@@ -1,4 +1,5 @@
 import type { VbenFormSchema } from '#/adapter/form';
+import type { EntityStatus } from '#/api';
 
 import { h } from 'vue';
 
@@ -48,7 +49,7 @@ export type EditorField = Group['children'][number];
 export function editorGroup(
   title: string,
   children: EditorField[],
-  record?: { status: 'disabled' | 'enabled'; code?: string },
+  record?: { code?: string; status: EntityStatus },
 ): Group {
   return {
     type: 'group',

@@ -8,17 +8,9 @@ import type {
   SupplierSource,
 } from '#/api';
 
-import {
-  computed,
-  nextTick,
-  onMounted,
-  ref,
-  shallowRef,
-  useTemplateRef,
-} from 'vue';
+import { computed, nextTick, ref, shallowRef, useTemplateRef } from 'vue';
 
-import { useVbenModal } from '@vben/common-ui';
-import { useAccessStore, useUserStore } from '@vben/stores';
+import { useUserStore } from '@vben/stores';
 
 import { Alert, Button, Input, message } from 'antdv-next';
 
@@ -29,13 +21,8 @@ import {
   setSupplierStatusApi,
   updateSupplierApi,
 } from '#/api';
-import {
-  ApiErrorCode,
-  getApiErrorCode,
-  getApiErrorMessage,
-  isWriteResultUncertain,
-} from '#/api/error-codes';
-import { useDiscardGuard } from '#/composables/use-discard-guard';
+import { ApiErrorCode, getApiErrorMessage } from '#/api/error-codes';
+import { useEntityDialog } from '#/composables/use-entity-dialog';
 import {
   detailModalOptions,
   editorFieldConfig,
@@ -44,10 +31,10 @@ import {
 import { discardPrompt, unchangedMessage } from '#/forms/labels';
 import RecordStatus from '#/forms/record-status.vue';
 import RecordSummary from '#/forms/record-summary.vue';
+import { isAdminRole } from '#/utils/roles';
 
 import ContactEditor from './contact-editor.vue';
 import {
-  canWrite,
   contactError,
   detectPlatformFromUrl,
   normalizeSupplier,
@@ -84,13 +71,7 @@ const notices: Partial<Record<SupplierAction, string>> = {
 };
 const { action, target } = props;
 const users = useUserStore();
-
-const access = useAccessStore();
-const token = access.accessToken;
-
-const busy = shallowRef(false);
 const conflict = shallowRef<string>();
-const invalidTarget = shallowRef(false);
 const editing = action === 'create' || action === 'edit';
 const changingStatus = action === 'enable' || action === 'disable';
 const destructive = action === 'disable' || action === 'delete';
@@ -98,7 +79,7 @@ const destructive = action === 'disable' || action === 'delete';
 const contacts = ref<SupplierContact[]>(
   (target?.contacts ?? []).map((row) => ({ ...row })),
 );
-const removed = shallowRef<{ row: SupplierContact; index: number }>();
+const removed = shallowRef<{ index: number; row: SupplierContact }>();
 
 const removedName = computed(() => {
   if (!removed.value) return '';
@@ -196,60 +177,37 @@ function revertToOnlineShop() {
   formApi.setFieldValue('source', 'online_shop', true);
 }
 
-const { canClose, DiscardModal } = useDiscardGuard(
-  () =>
-    !!formApi.form.meta?.dirty ||
-    JSON.stringify(target?.contacts ?? []) !== JSON.stringify(contacts.value),
-  () => busy.value,
-);
+const { DiscardModal, Modal, busy, invalidTarget, modalApi, runWrite } =
+  useEntityDialog({
+    isDirty: () =>
+      !!formApi.form.meta?.dirty ||
+      JSON.stringify(target?.contacts ?? []) !== JSON.stringify(contacts.value),
+    modalOptions:
+      action === 'view'
+        ? {
+            ...detailModalOptions,
+            class:
+              'w-[780px] max-w-[calc(100vw-24px)] rounded-[22px]! overflow-hidden',
+          }
+        : editorModalOptions(editing, changingStatus),
+    onClose: () => emit('close'),
+    onRefresh: (page) => emit('refresh', page),
+  });
 
-const [Modal, modalApi] = useVbenModal({
-  closeOnClickModal: false,
-  fullscreenButton: false,
-  ...(action === 'view'
-    ? {
-        ...detailModalOptions,
-        class:
-          'w-[780px] max-w-[calc(100vw-24px)] rounded-[22px]! overflow-hidden',
+function save(values?: SupplierInput) {
+  return runWrite(
+    async () => {
+      conflict.value = undefined;
+      if (action === 'create' && values) {
+        await createSupplierApi(normalizeSupplier(values));
+        return;
       }
-    : editorModalOptions(editing, changingStatus)),
-  onBeforeClose: canClose,
-  onOpenChange(open) {
-    if (!open) emit('close');
-  },
-});
-
-onMounted(() => modalApi.open());
-
-async function save(values?: SupplierInput) {
-  if (
-    busy.value ||
-    invalidTarget.value ||
-    token !== access.accessToken ||
-    !canWrite(users.userRoles)
-  )
-    return;
-
-  if (
-    editing &&
-    contacts.value.some((row) => {
-      const error = contactError(row);
-      return error.name || error.contact_info;
-    })
-  ) {
-    return;
-  }
-  conflict.value = undefined;
-  busy.value = true;
-  try {
-    if (action === 'create' && values) {
-      await createSupplierApi(normalizeSupplier(values));
-    } else if (target) {
+      if (!target) return false;
       switch (action) {
         case 'delete': {
-          if (target.status !== 'disabled') return;
+          if (target.status !== 'disabled') return false;
           await deleteSupplierApi(target.id);
-          break;
+          return;
         }
         case 'disable':
         case 'enable': {
@@ -257,55 +215,58 @@ async function save(values?: SupplierInput) {
             target.id,
             action === 'enable' ? 'enabled' : 'disabled',
           );
-          break;
+          return;
         }
         case 'edit': {
-          if (!values) return;
+          if (!values) return false;
           const changes = supplierChanges(target, values);
           if (Object.keys(changes).length === 0) {
             message.info(unchangedMessage);
-            return;
+            return false;
           }
           await updateSupplierApi(target.id, changes);
-          break;
-        }
-        default: {
           return;
         }
+        default: {
+          return false;
+        }
       }
-    } else return;
-  } catch (error) {
-    if (token !== access.accessToken) return;
-    const code = getApiErrorCode(error);
-    if (editing && code === ApiErrorCode.NameExists) {
-      conflict.value = [
-        getApiErrorMessage(error),
-        '请核对同名供应商，包括已停用的档案。',
-      ]
-        .filter(Boolean)
-        .join(' ');
-    } else if (
-      action === 'delete' &&
-      code === ApiErrorCode.DisableBeforeDelete &&
-      target
-    ) {
-      emit('close');
-      emit('refresh');
-      emit('review', target);
-    } else {
-      invalidTarget.value =
-        code === ApiErrorCode.ResourceNotFound ||
-        code === ApiErrorCode.Forbidden;
-      if (invalidTarget.value || isWriteResultUncertain(code)) emit('refresh');
-    }
-    return;
-  } finally {
-    busy.value = false;
-  }
-  if (token !== access.accessToken) return;
-  message.success('操作成功');
-  emit('close');
-  emit('refresh', action === 'create' ? 1 : undefined);
+    },
+    {
+      canRun: () =>
+        isAdminRole(users.userRoles) &&
+        !(
+          editing &&
+          contacts.value.some((row) => {
+            const error = contactError(row);
+            return error.name || error.contact_info;
+          })
+        ),
+      refreshPage: action === 'create' ? 1 : undefined,
+      onError(error, code) {
+        if (editing && code === ApiErrorCode.NameExists) {
+          conflict.value = [
+            getApiErrorMessage(error),
+            '请核对同名供应商，包括已停用的档案。',
+          ]
+            .filter(Boolean)
+            .join(' ');
+          return true;
+        }
+        if (
+          action === 'delete' &&
+          code === ApiErrorCode.DisableBeforeDelete &&
+          target
+        ) {
+          emit('close');
+          emit('refresh');
+          emit('review', target);
+          return true;
+        }
+        return false;
+      },
+    },
+  );
 }
 
 async function confirm() {

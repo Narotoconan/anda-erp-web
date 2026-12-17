@@ -2,8 +2,8 @@ import type { VbenFormSchema } from '#/adapter/form';
 import type { Brand } from '#/api';
 import type { EditorField } from '#/forms/editor';
 
-import { z } from '#/adapter/form';
 import { statusOptions } from '#/forms/labels';
+import { unicodeCountFormatter, unicodeTextRule } from '#/forms/validation';
 
 export function searchFields(): VbenFormSchema[] {
   return [
@@ -42,10 +42,11 @@ export function brandFields(target?: Brand): EditorField[] {
   return (['name', 'company_name', 'remark'] as const).map((fieldName) => {
     const hint = brandHints[fieldName];
     const max = { name: 50, company_name: 100, remark: 255 }[fieldName];
-    const rule = z.string({ error: hint }).refine((value) => {
-      const length = value.trim().match(/./gsu)?.length ?? 0;
-      return length <= max && (fieldName !== 'name' || length >= 2);
-    }, hint);
+    const rule = unicodeTextRule({
+      max,
+      message: hint,
+      min: fieldName === 'name' ? 2 : undefined,
+    });
     return {
       fieldName,
       formItemClass: fieldName === 'remark' ? 'col-span-full' : '',
@@ -56,10 +57,7 @@ export function brandFields(target?: Brand): EditorField[] {
         ...(fieldName === 'remark'
           ? {
               rows: 3,
-              showCount: {
-                formatter: ({ value }: { value: string }) =>
-                  `${value.trim().match(/./gsu)?.length ?? 0} / ${max}`,
-              },
+              showCount: { formatter: unicodeCountFormatter(max) },
             }
           : {}),
       },

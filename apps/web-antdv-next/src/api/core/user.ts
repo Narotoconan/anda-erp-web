@@ -1,3 +1,5 @@
+import type { EntityStatus } from '#/api/types';
+
 import { preferences } from '@vben/preferences';
 
 import { requestClient } from '#/api/request';
@@ -7,7 +9,7 @@ export interface UserAccount {
   id: string;
   nickname: string;
   role: 'admin' | 'super_admin' | 'user';
-  status: 'disabled' | 'enabled';
+  status: EntityStatus;
   updated_at: string;
   username: string;
 }

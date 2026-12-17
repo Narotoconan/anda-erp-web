@@ -1,4 +1,5 @@
 import type { UserAccount } from './core';
+import type { PageParams, PageResult } from './types';
 
 import { nameConflictFormOptions, requestClient } from './request';
 
@@ -7,18 +8,10 @@ export type UserFilters = Partial<
   Pick<UserAccount, 'id' | 'status'> & UserProfile
 >;
 
-export interface UserPage {
-  has_next: boolean;
-  has_prev: boolean;
-  items: UserAccount[];
-  page: number;
-  page_size: number;
-  total: number;
-  total_pages: number;
-}
+export type UserPage = PageResult<UserAccount>;
 
 export function getUsersApi(
-  params: UserFilters & { page: number; page_size: number },
+  params: PageParams & UserFilters,
   signal?: AbortSignal,
 ) {
   return requestClient.get<UserPage>('/users', { params, signal });

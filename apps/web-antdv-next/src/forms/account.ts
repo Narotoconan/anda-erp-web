@@ -2,6 +2,8 @@ import type { EditorField } from './editor';
 
 import { z } from '#/adapter/form';
 
+import { unicodeLength } from './validation';
+
 export const accountHints = {
   username: '2–64 个字符，不能包含控制字符',
   nickname: '2–128 个字符，不能包含控制字符',
@@ -13,7 +15,7 @@ export function textRule(field: 'nickname' | 'password' | 'username') {
   const hint = accountHints[field];
   return z.string({ error: hint }).refine((raw) => {
     const value = password ? raw : raw.trim();
-    const length = value.match(/./gsu)?.length ?? 0;
+    const length = unicodeLength(value, false);
     if (password) {
       return (
         length >= 6 && length <= 64 && /[a-z]/i.test(raw) && /\d/.test(raw)

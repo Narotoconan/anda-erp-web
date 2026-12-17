@@ -1,17 +1,14 @@
 import type { VbenFormSchema } from '#/adapter/form';
 import type { Customer } from '#/api';
 
-import { z } from '#/adapter/form';
 import { statusOptions } from '#/forms/labels';
+import { unicodeTextRule } from '#/forms/validation';
+import { toSelectOptions } from '#/utils/filters';
 
 import { customerTypeLabels } from './model';
 
-function typeOptions() {
-  return Object.entries(customerTypeLabels).map(([value, label]) => ({
-    value,
-    label,
-  }));
-}
+const typeOptions = toSelectOptions(customerTypeLabels);
+
 export function searchFields(): VbenFormSchema[] {
   return [
     {
@@ -27,7 +24,7 @@ export function searchFields(): VbenFormSchema[] {
       component: 'Select',
       fieldName: 'customer_type',
       label: '客户类型',
-      componentProps: { allowClear: true, options: typeOptions() },
+      componentProps: { allowClear: true, options: typeOptions },
     },
     {
       component: 'Select',
@@ -54,17 +51,14 @@ export function customerFields(target?: Customer): VbenFormSchema[] {
         size: 'large',
         class: 'customer-name',
       },
-      rules: z.string({ error: hint }).refine((value) => {
-        const length = value.trim().match(/./gsu)?.length ?? 0;
-        return length >= 2 && length <= 50;
-      }, hint),
+      rules: unicodeTextRule({ min: 2, max: 50, message: hint }),
     },
     {
       component: 'RadioGroup',
       fieldName: 'customer_type',
       label: '客户类型',
       componentProps: {
-        options: typeOptions(),
+        options: typeOptions,
         optionType: 'button',
         block: true,
         class: 'customer-type-picker',

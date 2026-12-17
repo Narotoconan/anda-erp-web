@@ -1,16 +1,6 @@
-import type { Brand, BrandInput } from '#/api';
+import type { Brand, BrandInput, CrudAction } from '#/api';
 
-export type BrandAction =
-  | 'create'
-  | 'delete'
-  | 'disable'
-  | 'edit'
-  | 'enable'
-  | 'view';
-
-export function canWrite(roles: string[]) {
-  return roles.includes('super_admin') || roles.includes('admin');
-}
+export type BrandAction = CrudAction;
 
 export function normalizeBrand(values: BrandInput): BrandInput {
   return {

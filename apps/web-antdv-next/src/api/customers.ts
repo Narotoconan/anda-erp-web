@@ -1,3 +1,5 @@
+import type { EntityStatus, PageParams, PageResult } from './types';
+
 import { nameConflictFormOptions, requestClient } from './request';
 
 export interface CustomerContact {
@@ -16,7 +18,7 @@ export interface CustomerInput extends Omit<CustomerOption, 'id'> {
 export interface Customer extends CustomerOption {
   code: string;
   contacts: CustomerContact[];
-  status: 'disabled' | 'enabled';
+  status: EntityStatus;
 }
 export interface CustomerDetail extends Customer {
   created_at: string;
@@ -27,18 +29,10 @@ export interface CustomerFilters {
   customer_type?: Customer['customer_type'];
   status?: Customer['status'];
 }
-export interface CustomerPage {
-  has_next: boolean;
-  has_prev: boolean;
-  items: Customer[];
-  page: number;
-  page_size: number;
-  total: number;
-  total_pages: number;
-}
+export type CustomerPage = PageResult<Customer>;
 
 export function getCustomersApi(
-  params: CustomerFilters & { page: number; page_size: number },
+  params: CustomerFilters & PageParams,
   signal?: AbortSignal,
 ) {
   return requestClient.get<CustomerPage>('/customers', { params, signal });

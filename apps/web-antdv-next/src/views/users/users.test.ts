@@ -18,10 +18,11 @@ import {
 import { initComponentAdapter } from '#/adapter/component';
 import { initSetupVbenForm } from '#/adapter/form';
 import { textRule } from '#/forms/account';
+import { cleanFilters } from '#/utils/filters';
 import PasswordSetting from '#/views/_core/profile/password-setting.vue';
 
 import Users from './index.vue';
-import { canManage, canReset, cleanFilters, profileChanges } from './model';
+import { canManage, canReset, profileChanges } from './model';
 import { searchFields } from './schema';
 
 const api = vi.hoisted(() => ({

@@ -1,4 +1,11 @@
-import type { Customer, CustomerContact, CustomerInput } from '#/api';
+import type {
+  CrudAction,
+  Customer,
+  CustomerContact,
+  CustomerInput,
+} from '#/api';
+
+import { unicodeLength } from '#/forms/validation';
 
 export const customerTypeLabels = { organization: '单位', individual: '个人' };
 export const contactLabels = {
@@ -6,17 +13,7 @@ export const contactLabels = {
   description: '描述',
   contact_info: '联系方式',
 };
-export type CustomerAction =
-  | 'create'
-  | 'delete'
-  | 'disable'
-  | 'edit'
-  | 'enable'
-  | 'view';
-
-export function canWrite(roles: string[]) {
-  return roles.includes('super_admin') || roles.includes('admin');
-}
+export type CustomerAction = CrudAction;
 
 export function cleanContacts(rows: CustomerContact[]) {
   return rows
@@ -30,12 +27,12 @@ export function cleanContacts(rows: CustomerContact[]) {
 export function contactError(
   row: CustomerContact,
 ): undefined | { field: keyof CustomerContact; message: string } {
-  const name = row.name?.trim().match(/./gsu)?.length ?? 0;
+  const name = unicodeLength(row.name);
   if (name && (name < 2 || name > 10))
     return { field: 'name', message: '联系人姓名须为 2–10 个字符' };
-  if ((row.description?.trim().match(/./gsu)?.length ?? 0) > 10)
+  if (unicodeLength(row.description) > 10)
     return { field: 'description', message: '描述最多 10 个字符' };
-  const info = row.contact_info?.trim().match(/./gsu)?.length ?? 0;
+  const info = unicodeLength(row.contact_info);
   if (name && !info)
     return { field: 'contact_info', message: '请补充联系方式' };
   if (info > 15)

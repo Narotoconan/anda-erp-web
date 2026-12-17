@@ -3,15 +3,12 @@ import type { Supplier } from '#/api';
 
 import { z } from '#/adapter/form';
 import { statusOptions } from '#/forms/labels';
+import { unicodeLength, unicodeTextRule } from '#/forms/validation';
+import { toSelectOptions } from '#/utils/filters';
 
 import { sourceLabels, sourceOrder, validShop } from './model';
 
-function typeOptions() {
-  return sourceOrder.map((value) => ({
-    value,
-    label: sourceLabels[value],
-  }));
-}
+const typeOptions = toSelectOptions(sourceLabels, sourceOrder);
 
 export function searchFields(): VbenFormSchema[] {
   return [
@@ -28,7 +25,7 @@ export function searchFields(): VbenFormSchema[] {
       component: 'Select',
       fieldName: 'source',
       label: '来源',
-      componentProps: { allowClear: true, options: typeOptions() },
+      componentProps: { allowClear: true, options: typeOptions },
     },
     {
       component: 'Select',
@@ -56,17 +53,14 @@ export function supplierFields(target?: Supplier): VbenFormSchema[] {
         size: 'large',
         class: 'supplier-name',
       },
-      rules: z.string({ error: hint }).refine((value) => {
-        const length = value.trim().match(/./gsu)?.length ?? 0;
-        return length >= 2 && length <= 50;
-      }, hint),
+      rules: unicodeTextRule({ min: 2, max: 50, message: hint }),
     },
     {
       component: 'Select',
       fieldName: 'source',
       label: '供应商来源',
       formItemClass: 'erp-body erp-editor-field mb-0 pb-0 sm:col-span-2',
-      componentProps: { options: typeOptions(), placeholder: '请选择来源' },
+      componentProps: { options: typeOptions, placeholder: '请选择来源' },
       defaultValue: target?.source ?? 'regional_agent',
       rules: 'selectRequired',
     },
@@ -87,7 +81,7 @@ export function supplierFields(target?: Supplier): VbenFormSchema[] {
                   .trim()
                   .min(1, '请输入采购平台')
                   .refine(
-                    (v) => (v.match(/./gsu)?.length ?? 0) <= 10,
+                    (v) => unicodeLength(v, false) <= 10,
                     '最多 10 个字符',
                   )
               : undefined,
@@ -109,7 +103,7 @@ export function supplierFields(target?: Supplier): VbenFormSchema[] {
               ? z
                   .string()
                   .refine(
-                    (v) => (v.trim().match(/./gsu)?.length ?? 0) <= 2048,
+                    (v) => unicodeLength(v) <= 2048,
                     '链接最多 2048 个字符',
                   )
                   .refine(validShop, '请输入完整的 HTTP 或 HTTPS 链接')

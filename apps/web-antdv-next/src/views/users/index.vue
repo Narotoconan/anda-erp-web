@@ -3,68 +3,75 @@ import type { UserAction } from './model';
 
 import type { UserAccount, UserFilters } from '#/api';
 
-import {
-  computed,
-  onBeforeUnmount,
-  onDeactivated,
-  onMounted,
-  ref,
-  shallowRef,
-} from 'vue';
+import { computed } from 'vue';
 
 import { Page } from '@vben/common-ui';
 import { Plus } from '@vben/icons';
-import { useAccessStore, useUserStore } from '@vben/stores';
+import { useUserStore } from '@vben/stores';
 
-import { Button, Switch, Tag } from 'antdv-next';
+import { Button, Tag } from 'antdv-next';
 
 import { useVbenForm } from '#/adapter/form';
 import { useVbenVxeGrid } from '#/adapter/vxe-table';
 import { getUserApi, getUsersApi } from '#/api';
-import { ApiErrorCode, getApiErrorCode } from '#/api/error-codes';
+import TableEmptyState from '#/components/table/table-empty-state.vue';
+import TableStatusCell from '#/components/table/table-status-cell.vue';
+import {
+  defaultListPageSizes,
+  responsiveRightFixed,
+  searchFormBaseOptions,
+  useEntityList,
+} from '#/composables/use-entity-list';
 import { roleLabels } from '#/forms/labels';
 import { formatApiTime } from '#/utils/format-api-time';
 
-import { canManage, canReset, cleanFilters } from './model';
+import { canManage, canReset } from './model';
 import { searchFields } from './schema';
 import UserDialog from './user-dialog.vue';
 
 defineOptions({ name: 'Users' });
 
-const access = useAccessStore();
 const userStore = useUserStore();
 const role = computed(() => userStore.userRoles[0] ?? '');
 const operatorId = computed(() => userStore.userInfo?.userId ?? '');
-const forbidden = ref(false);
-const allowed = computed(() => canManage(role.value) && !forbidden.value);
-const failed = ref(false);
-const loading = ref(true);
-const filters = shallowRef<UserFilters>({});
-const dialog = shallowRef<{ action: UserAction; target?: UserAccount }>();
-const opening = ref(false);
-let page = 1;
-let pageSize = 20;
-let listRequest: AbortController | undefined;
-let detailRequest: AbortController | undefined;
+const {
+  allowed,
+  bindGrid,
+  closeDialog,
+  dialog,
+  failed,
+  forbidden,
+  hasFilters,
+  load,
+  loading,
+  onPageChange,
+  open,
+  opening,
+  resetFilters,
+  submitFilters,
+} = useEntityList<UserAccount, UserFilters, UserAction>({
+  fetchPage: getUsersApi,
+  fetchDetail: getUserApi,
+  canWrite: () => canManage(role.value),
+  canLoad: (ctx) => ctx.allowed,
+  canOpen: (_action, target, ctx) =>
+    ctx.allowed && canManage(role.value, target),
+  needsDetail: (action) => action === 'edit',
+  canOpenDetail: (_action, user) => canManage(role.value, user),
+  transformItems: (items) =>
+    items.filter((user) => canManage(role.value, user)),
+});
 
 const [Search, searchApi] = useVbenForm({
-  commonConfig: { labelWidth: 76, controlClass: 'w-full' },
+  ...searchFormBaseOptions,
   wrapperClass:
     role.value === 'super_admin'
       ? 'grid-cols-1 md:grid-cols-2 xl:grid-cols-[repeat(4,minmax(0,1fr))_auto]'
       : 'grid-cols-1 md:grid-cols-2 xl:grid-cols-[repeat(3,minmax(0,1fr))_auto]',
   schema: searchFields(role.value === 'super_admin'),
-  submitOnEnter: true,
-  resetButtonOptions: { class: 'erp-reset' },
-  submitButtonOptions: { class: 'erp-query', content: '查询' },
-  handleSubmit(values) {
-    filters.value = cleanFilters(values);
-    return load(1);
-  },
+  handleSubmit: (values) => submitFilters(values),
   async handleReset() {
-    await searchApi.reset();
-    filters.value = {};
-    await load(1);
+    await resetFilters(() => searchApi.reset());
   },
 });
 
@@ -79,7 +86,7 @@ const [Grid, gridApi] = useVbenVxeGrid<UserAccount>({
     rowConfig: { keyField: 'id', isHover: true },
     cellConfig: { height: 62 },
     headerCellConfig: { height: 48 },
-    pagerConfig: { pageSize, pageSizes: [10, 20, 50, 100] },
+    pagerConfig: { pageSize: 20, pageSizes: defaultListPageSizes },
     columns: [
       {
         field: 'username',
@@ -116,113 +123,15 @@ const [Grid, gridApi] = useVbenVxeGrid<UserAccount>({
       {
         field: 'actions',
         title: '操作',
-        fixed: window.matchMedia('(min-width: 768px)').matches
-          ? 'right'
-          : undefined,
+        fixed: responsiveRightFixed(),
         width: role.value === 'super_admin' ? 204 : 128,
         slots: { default: 'actions' },
       },
     ],
   },
-  gridEvents: {
-    pageChange({
-      currentPage,
-      pageSize: size,
-    }: {
-      currentPage: number;
-      pageSize: number;
-    }) {
-      const next = size === pageSize ? currentPage : 1;
-      pageSize = size;
-      void load(next);
-    },
-  },
+  gridEvents: { pageChange: onPageChange },
 });
-
-async function load(current = page) {
-  if (!allowed.value) return;
-  detailRequest?.abort();
-  opening.value = false;
-  listRequest?.abort();
-  const request = new AbortController();
-  listRequest = request;
-  const token = access.accessToken;
-  page = current;
-  loading.value = true;
-  failed.value = false;
-  gridApi.setGridOptions({ loading: true, data: [] });
-  try {
-    const data = await getUsersApi(
-      { ...filters.value, page, page_size: pageSize },
-      request.signal,
-    );
-    if (request.signal.aborted || token !== access.accessToken) return;
-    const last = Math.max(1, data.total_pages);
-    if (page > last) {
-      await load(last);
-      return;
-    }
-    gridApi.setGridOptions({
-      data: data.items.filter((user) => canManage(role.value, user)),
-      pagerConfig: { currentPage: page, pageSize, total: data.total },
-    });
-  } catch (error) {
-    if (request.signal.aborted || token !== access.accessToken) return;
-    failed.value = true;
-    forbidden.value = getApiErrorCode(error) === ApiErrorCode.Forbidden;
-    gridApi.setGridOptions({ pagerConfig: { total: 0 } });
-  } finally {
-    if (!request.signal.aborted) {
-      loading.value = false;
-      gridApi.setLoading(false);
-    }
-  }
-}
-
-async function open(action: UserAction, target?: UserAccount) {
-  if (!allowed.value || !canManage(role.value, target)) return;
-  detailRequest?.abort();
-  opening.value = false;
-  if (!target || action !== 'edit') {
-    dialog.value = { action, target };
-    return;
-  }
-  const request = new AbortController();
-  detailRequest = request;
-  opening.value = true;
-  const token = access.accessToken;
-  try {
-    const user = await getUserApi(target.id, request.signal);
-    if (request.signal.aborted || token !== access.accessToken) return;
-    if (canManage(role.value, user)) dialog.value = { action, target: user };
-    else await load();
-  } catch (error) {
-    if (request.signal.aborted || token !== access.accessToken) return;
-    const code = getApiErrorCode(error);
-    if (
-      code === ApiErrorCode.Forbidden ||
-      code === ApiErrorCode.ResourceNotFound
-    )
-      await load();
-  } finally {
-    if (!request.signal.aborted) opening.value = false;
-  }
-}
-
-function closeDialog() {
-  dialog.value = undefined;
-}
-
-onMounted(() => load());
-onDeactivated(() => {
-  detailRequest?.abort();
-  opening.value = false;
-  closeDialog();
-});
-onBeforeUnmount(() => {
-  listRequest?.abort();
-  detailRequest?.abort();
-});
+bindGrid(gridApi);
 </script>
 
 <template>
@@ -278,15 +187,12 @@ onBeforeUnmount(() => {
             </Tag>
           </template>
           <template #status="{ row }">
-            <Switch
-              :aria-label="`${row.username} · ${'账号状态'}`"
-              :checked="row.status === 'enabled'"
-              checked-children="启用"
-              un-checked-children="停用"
+            <TableStatusCell
+              :status="row.status"
+              editable
               :disabled="!allowed || !canManage(role, row) || !!dialog"
-              @change="
-                open(row.status === 'enabled' ? 'disable' : 'enable', row)
-              "
+              :label="`${row.username} · 账号状态`"
+              @toggle="open($event === 'enabled' ? 'enable' : 'disable', row)"
             />
           </template>
           <template #actions="{ row }">
@@ -323,20 +229,15 @@ onBeforeUnmount(() => {
             </div>
           </template>
           <template #empty>
-            <template v-if="!loading">
-              <div v-if="forbidden">你没有查看账号列表的权限</div>
-              <div v-else-if="failed">
-                账号列表加载失败
-                <Button type="link" @click="load()"> 重试 </Button>
-              </div>
-              <div v-else>
-                {{
-                  Object.keys(filters).length
-                    ? '没有符合筛选条件的账号'
-                    : '暂无账号'
-                }}
-              </div>
-            </template>
+            <TableEmptyState
+              entity-name="账号"
+              forbidden-text="你没有查看账号列表的权限"
+              :loading="loading"
+              :forbidden="forbidden"
+              :failed="failed"
+              :filtered="hasFilters"
+              @retry="load()"
+            />
           </template>
         </Grid>
       </div>

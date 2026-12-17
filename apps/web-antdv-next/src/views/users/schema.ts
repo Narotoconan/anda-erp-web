@@ -4,11 +4,12 @@ import type { EditorField } from '#/forms/editor';
 
 import { accountHints, textRule } from '#/forms/account';
 import { roleLabels, statusOptions } from '#/forms/labels';
+import { toSelectOptions } from '#/utils/filters';
 
 function roleOptions(superAdmin: boolean) {
-  return Object.entries(roleLabels)
-    .filter(([value]) => superAdmin || value === 'user')
-    .map(([value, label]) => ({ value, label }));
+  return toSelectOptions(roleLabels).filter(
+    ({ value }) => superAdmin || value === 'user',
+  );
 }
 
 export function searchFields(superAdmin: boolean): VbenFormSchema[] {

@@ -3,10 +3,9 @@ import type { UserAction } from './model';
 
 import type { UserAccount, UserProfile } from '#/api';
 
-import { nextTick, onMounted, ref } from 'vue';
+import { nextTick } from 'vue';
 
-import { useVbenModal } from '@vben/common-ui';
-import { useAccessStore, useUserStore } from '@vben/stores';
+import { useUserStore } from '@vben/stores';
 
 import { Alert, Button, message } from 'antdv-next';
 
@@ -18,13 +17,8 @@ import {
   setUserStatusApi,
   updateUserApi,
 } from '#/api';
-import {
-  ApiErrorCode,
-  getApiErrorCode,
-  getApiErrorMessage,
-  isWriteResultUncertain,
-} from '#/api/error-codes';
-import { useDiscardGuard } from '#/composables/use-discard-guard';
+import { ApiErrorCode, getApiErrorMessage } from '#/api/error-codes';
+import { useEntityDialog } from '#/composables/use-entity-dialog';
 import { passwordFields } from '#/forms/account';
 import {
   detailModalOptions,
@@ -60,11 +54,7 @@ const notices: Partial<Record<UserAction, string>> = {
 const { action, target } = props;
 const users = useUserStore();
 const auth = useAuthStore();
-const access = useAccessStore();
-const token = access.accessToken;
 const self = target?.id === users.userInfo?.userId;
-const busy = ref(false);
-const invalidTarget = ref(false);
 const isProfile = action === 'create' || action === 'edit';
 const changingStatus = action === 'enable' || action === 'disable';
 const destructive = action === 'disable' || action === 'delete';
@@ -101,51 +91,36 @@ const [Form, formApi] = useVbenForm({
   handleSubmit: (values) => save(values as UserProfile & { password: string }),
 });
 
-const { canClose, DiscardModal } = useDiscardGuard(
-  () => !!formApi.form.meta?.dirty,
-  () => busy.value,
-);
+const { DiscardModal, Modal, busy, invalidTarget, modalApi, runWrite } =
+  useEntityDialog({
+    isDirty: () => !!formApi.form.meta?.dirty,
+    modalOptions:
+      action === 'reset'
+        ? detailModalOptions
+        : editorModalOptions(isProfile, changingStatus),
+    onClose: () => emit('close'),
+    onRefresh: () => emit('refresh'),
+  });
 
-const [Modal, modalApi] = useVbenModal({
-  closeOnClickModal: false,
-  fullscreenButton: false,
-  ...(action === 'reset'
-    ? detailModalOptions
-    : editorModalOptions(isProfile, changingStatus)),
-  onBeforeClose: canClose,
-  onOpenChange(open) {
-    if (!open) emit('close');
-  },
-});
-
-onMounted(() => modalApi.open());
-
-async function save(values?: UserProfile & { password: string }) {
+function save(values?: UserProfile & { password: string }) {
   const role = users.userRoles[0] ?? '';
-  if (
-    busy.value ||
-    invalidTarget.value ||
-    token !== access.accessToken ||
-    !canManage(role, target)
-  )
-    return;
-  if (isProfile && (!values || (role === 'admin' && values.role !== 'user')))
-    return;
-  busy.value = true;
-  try {
-    if (action === 'create' && values) {
-      await createUserApi({
-        username: values.username.trim(),
-        nickname: values.nickname.trim(),
-        role: values.role,
-        password: values.password,
-      });
-    } else if (target) {
+  return runWrite(
+    async () => {
+      if (action === 'create' && values) {
+        await createUserApi({
+          username: values.username.trim(),
+          nickname: values.nickname.trim(),
+          role: values.role,
+          password: values.password,
+        });
+        return;
+      }
+      if (!target) return false;
       switch (action) {
         case 'delete': {
-          if (target.status !== 'disabled') return;
+          if (target.status !== 'disabled') return false;
           await deleteUserApi(target.id);
-          break;
+          return;
         }
         case 'disable':
         case 'enable': {
@@ -153,67 +128,66 @@ async function save(values?: UserProfile & { password: string }) {
             target.id,
             action === 'enable' ? 'enabled' : 'disabled',
           );
-          break;
+          return;
         }
         case 'edit': {
-          if (!values) return;
+          if (!values) return false;
           const changes = profileChanges(target, values);
           if (Object.keys(changes).length === 0) {
             message.info(unchangedMessage);
-            return;
+            return false;
           }
           await updateUserApi(target.id, changes);
-          break;
+          return;
         }
         case 'reset': {
           if (!values || !canReset(role, users.userInfo?.userId ?? '', target))
-            return;
+            return false;
           await setUserPasswordApi(target.id, values.password);
-          break;
-        }
-        default: {
           return;
         }
+        default: {
+          return false;
+        }
       }
-    } else return;
-  } catch (error) {
-    if (token !== access.accessToken) return;
-    const code = getApiErrorCode(error);
-    if (action === 'delete' && code === ApiErrorCode.DisableBeforeDelete) {
-      emit('close');
-      emit('refresh');
-      return;
-    }
-    if (isProfile && code === ApiErrorCode.NameExists) {
-      const detail = getApiErrorMessage(error);
-      if (detail) await formApi.setFieldError('username', detail);
-      busy.value = false;
-      await nextTick();
-      formApi
-        .getFieldComponentRef<{ focus?: () => void }>('username')
-        ?.focus?.();
-      return;
-    }
-    if (
-      code === ApiErrorCode.ResourceNotFound ||
-      code === ApiErrorCode.Forbidden
-    )
-      invalidTarget.value = true;
-    if (
-      invalidTarget.value ||
-      code === ApiErrorCode.OperationNotAllowed ||
-      isWriteResultUncertain(code)
-    )
-      emit('refresh');
-    return;
-  } finally {
-    busy.value = false;
-  }
-  if (token !== access.accessToken) return;
-  message.success(self ? '操作成功，请重新登录' : '操作成功');
-  emit('close');
-  if (self) await auth.logout(false);
-  else emit('refresh');
+    },
+    {
+      canRun: () =>
+        canManage(role, target) &&
+        !(
+          isProfile &&
+          (!values || (role === 'admin' && values.role !== 'user'))
+        ),
+      async onError(error, code) {
+        if (action === 'delete' && code === ApiErrorCode.DisableBeforeDelete) {
+          emit('close');
+          emit('refresh');
+          return true;
+        }
+        if (isProfile && code === ApiErrorCode.NameExists) {
+          const detail = getApiErrorMessage(error);
+          if (detail) await formApi.setFieldError('username', detail);
+          busy.value = false;
+          await nextTick();
+          formApi
+            .getFieldComponentRef<{ focus?: () => void }>('username')
+            ?.focus?.();
+          return true;
+        }
+        if (code === ApiErrorCode.OperationNotAllowed) {
+          emit('refresh');
+          return true;
+        }
+        return false;
+      },
+      async onSuccess() {
+        message.success(self ? '操作成功，请重新登录' : '操作成功');
+        emit('close');
+        if (self) await auth.logout(false);
+        else emit('refresh');
+      },
+    },
+  );
 }
 
 function confirm() {

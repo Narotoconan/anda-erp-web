@@ -1,10 +1,9 @@
 <script setup lang="ts">
 import type { Supplier } from '#/api';
 
-import { computed, onMounted, ref, watch } from 'vue';
+import { computed, onMounted, ref, shallowRef, watch } from 'vue';
 
-import { useVbenModal } from '@vben/common-ui';
-import { useAccessStore, useUserStore } from '@vben/stores';
+import { useUserStore } from '@vben/stores';
 
 import { Button, Checkbox, message, Select } from 'antdv-next';
 
@@ -13,21 +12,17 @@ import {
   getSupplyGoodsApi,
   getSupplyOptionsApi,
 } from '#/api';
-import {
-  ApiErrorCode,
-  getApiErrorCode,
-  isWriteResultUncertain,
-} from '#/api/error-codes';
-import { useDiscardGuard } from '#/composables/use-discard-guard';
+import { ApiErrorCode, isWriteResultUncertain } from '#/api/error-codes';
+import { useAsyncQuery } from '#/composables/use-async-query';
+import { useEntityDialog } from '#/composables/use-entity-dialog';
 import { editorModalOptions } from '#/forms/editor';
+import { isAdminRole } from '#/utils/roles';
 
-import { canWrite } from './model';
-import { useSupplierQuery } from './use-supplier-query';
 const props = defineProps<{ supplier: Supplier }>();
 const emit = defineEmits<{ close: []; refresh: []; invalid: [] }>();
-const goods = useSupplierQuery(getSupplyGoodsApi);
-const selected = ref<string>();
-const options = useSupplierQuery((signal) =>
+const goods = useAsyncQuery(getSupplyGoodsApi);
+const selected = shallowRef<string>();
+const options = useAsyncQuery((signal) =>
   getSupplyOptionsApi(selected.value ?? '', signal),
 );
 const goodsItems = computed(
@@ -41,68 +36,70 @@ const available = computed(
   () => options.data.value?.filter((s) => s.available_for_new_reference) ?? [],
 );
 const picked = ref(new Map<string, string>());
-const access = useAccessStore();
 const users = useUserStore();
-const token = access.accessToken;
-const busy = ref(false);
-const { canClose, DiscardModal } = useDiscardGuard(
-  () => picked.value.size > 0,
-  () => busy.value,
-);
-const [Modal, modal] = useVbenModal({
-  ...editorModalOptions(true),
-  fullscreenButton: false,
-  closeOnClickModal: false,
-  onBeforeClose: canClose,
-  onOpenChange(open) {
-    if (!open) emit('close');
-  },
+
+const {
+  DiscardModal,
+  Modal,
+  busy,
+  modalApi: modal,
+  runWrite,
+} = useEntityDialog({
+  isDirty: () => picked.value.size > 0,
+  modalOptions: editorModalOptions(true),
+  onClose: () => emit('close'),
+  onRefresh: () => emit('refresh'),
 });
+
 watch(selected, () => {
   if (selected.value) void options.load();
   else options.clear();
 });
 onMounted(() => {
-  modal.open();
   void goods.load();
 });
 function toggle(code: string, name: string) {
   if (picked.value.has(code)) picked.value.delete(code);
   else picked.value.set(code, name);
 }
-async function save() {
-  if (
-    picked.value.size === 0 ||
-    busy.value ||
-    token !== access.accessToken ||
-    !canWrite(users.userRoles) ||
-    props.supplier.status !== 'enabled'
-  )
-    return;
-  busy.value = true;
-  try {
-    const result = await bindSupplierSkusApi(props.supplier.id, [
-      ...picked.value.keys(),
-    ]);
-    if (token !== access.accessToken) return;
-    message.success(
-      `已添加 ${result.added} 个规格，已有 ${result.existing} 个`,
-    );
-    emit('refresh');
-    emit('close');
-  } catch (error) {
-    const code = getApiErrorCode(error);
-    if (isWriteResultUncertain(code)) {
-      emit('refresh');
-      emit('close');
-    } else if (
-      code === ApiErrorCode.Forbidden ||
-      code === ApiErrorCode.ResourceNotFound
-    )
-      emit('invalid');
-  } finally {
-    busy.value = false;
-  }
+function save() {
+  let bound: undefined | { added: number; existing: number };
+  return runWrite(
+    async () => {
+      bound = await bindSupplierSkusApi(props.supplier.id, [
+        ...picked.value.keys(),
+      ]);
+    },
+    {
+      canRun: () =>
+        picked.value.size > 0 &&
+        isAdminRole(users.userRoles) &&
+        props.supplier.status === 'enabled',
+      onError(_error, code) {
+        if (isWriteResultUncertain(code)) {
+          emit('refresh');
+          emit('close');
+          return true;
+        }
+        if (
+          code === ApiErrorCode.Forbidden ||
+          code === ApiErrorCode.ResourceNotFound
+        ) {
+          emit('invalid');
+          return true;
+        }
+        return true;
+      },
+      onSuccess() {
+        if (bound)
+          message.success(
+            `已添加 ${bound.added} 个规格，已有 ${bound.existing} 个`,
+          );
+        emit('refresh');
+        emit('close');
+      },
+    },
+  );
 }
 </script>
 <template>

@@ -3,70 +3,65 @@ import type { SupplierAction } from './model';
 
 import type { Supplier, SupplierFilters } from '#/api';
 
-import {
-  computed,
-  onBeforeUnmount,
-  onDeactivated,
-  onMounted,
-  shallowRef,
-} from 'vue';
-
 import { Page } from '@vben/common-ui';
 import { Plus } from '@vben/icons';
-import { useAccessStore, useUserStore } from '@vben/stores';
+import { useUserStore } from '@vben/stores';
 
-import { Button, Popover, Switch, Tag, Tooltip } from 'antdv-next';
+import { Button, Popover, Tooltip } from 'antdv-next';
 
 import { useVbenForm } from '#/adapter/form';
 import { useVbenVxeGrid } from '#/adapter/vxe-table';
 import { getSupplierApi, getSuppliersApi } from '#/api';
-import { ApiErrorCode, getApiErrorCode } from '#/api/error-codes';
+import TableEmptyState from '#/components/table/table-empty-state.vue';
+import TableStatusCell from '#/components/table/table-status-cell.vue';
+import {
+  defaultListPageSizes,
+  responsiveRightFixed,
+  searchFormBaseOptions,
+  useEntityList,
+} from '#/composables/use-entity-list';
 import ContactItem from '#/forms/contact-item.vue';
-import { statusLabels } from '#/forms/labels';
+import { isAdminRole } from '#/utils/roles';
 
-import { canWrite } from './model';
 import { searchFields } from './schema';
 import SourceBadge from './source-badge.vue';
 import SupplierDialog from './supplier-dialog.vue';
 
 defineOptions({ name: 'Suppliers' });
 
-const access = useAccessStore();
 const userStore = useUserStore();
-const forbidden = shallowRef(false);
-const allowed = computed(
-  () => canWrite(userStore.userRoles) && !forbidden.value,
-);
-const failed = shallowRef(false);
-const loading = shallowRef(true);
-const filters = shallowRef<SupplierFilters>({});
-const dialog = shallowRef<{ action: SupplierAction; target?: Supplier }>();
-const opening = shallowRef(false);
-let page = 1;
-let pageSize = 20;
-let listRequest: AbortController | undefined;
-let detailRequest: AbortController | undefined;
+const {
+  allowed,
+  bindGrid,
+  closeDialog,
+  dialog,
+  failed,
+  forbidden,
+  hasFilters,
+  load,
+  loading,
+  onPageChange,
+  open,
+  opening,
+  resetFilters,
+  submitFilters,
+} = useEntityList<Supplier, SupplierFilters, SupplierAction>({
+  fetchPage: getSuppliersApi,
+  fetchDetail: getSupplierApi,
+  canWrite: () => isAdminRole(userStore.userRoles),
+  canOpen: (action, target, ctx) =>
+    (action === 'view' || ctx.allowed) &&
+    (action !== 'delete' || target?.status === 'disabled'),
+  canOpenDetail: (action, _target, ctx) => action === 'view' || ctx.allowed,
+});
 
 const [Search, searchApi] = useVbenForm({
-  commonConfig: { labelWidth: 76, controlClass: 'w-full' },
+  ...searchFormBaseOptions,
   wrapperClass: 'grid-cols-1 md:grid-cols-2 xl:grid-cols-[2fr_1fr_1fr_auto]',
   schema: searchFields(),
-  submitOnEnter: true,
-  resetButtonOptions: { class: 'erp-reset' },
-  submitButtonOptions: { class: 'erp-query', content: '查询' },
-  handleSubmit(values) {
-    const keyword = values.keyword?.trim();
-    filters.value = {
-      ...(keyword ? { keyword } : {}),
-      ...(values.source ? { source: values.source } : {}),
-      ...(values.status ? { status: values.status } : {}),
-    };
-    return load(1);
-  },
+  handleSubmit: (values) => submitFilters(values),
   async handleReset() {
-    await searchApi.reset();
-    filters.value = {};
-    await load(1);
+    await resetFilters(() => searchApi.reset());
   },
 });
 
@@ -82,7 +77,7 @@ const [Grid, gridApi] = useVbenVxeGrid<Supplier>({
     cellConfig: { minHeight: 74 },
     virtualYConfig: { enabled: false },
     headerCellConfig: { height: 48 },
-    pagerConfig: { pageSize, pageSizes: [10, 20, 50, 100] },
+    pagerConfig: { pageSize: 20, pageSizes: defaultListPageSizes },
     columns: [
       {
         field: 'name',
@@ -120,123 +115,19 @@ const [Grid, gridApi] = useVbenVxeGrid<Supplier>({
       {
         field: 'actions',
         title: '操作',
-        fixed: window.matchMedia('(min-width: 768px)').matches
-          ? 'right'
-          : undefined,
+        fixed: responsiveRightFixed(),
         width: allowed.value ? 236 : 124,
         slots: { default: 'actions' },
       },
     ],
   },
-  gridEvents: {
-    pageChange({
-      currentPage,
-      pageSize: size,
-    }: {
-      currentPage: number;
-      pageSize: number;
-    }) {
-      const next = size === pageSize ? currentPage : 1;
-      pageSize = size;
-      void load(next);
-    },
-  },
+  gridEvents: { pageChange: onPageChange },
 });
+bindGrid(gridApi);
 
 function visibleContacts(row: Supplier) {
   return row.contacts.length > 3 ? row.contacts.slice(0, 2) : row.contacts;
 }
-
-async function load(current = page) {
-  if (forbidden.value) return;
-  detailRequest?.abort();
-  opening.value = false;
-  listRequest?.abort();
-  const request = new AbortController();
-  listRequest = request;
-  const token = access.accessToken;
-  page = current;
-  loading.value = true;
-  failed.value = false;
-  gridApi.setGridOptions({ loading: true, data: [] });
-  try {
-    const data = await getSuppliersApi(
-      { ...filters.value, page, page_size: pageSize },
-      request.signal,
-    );
-    if (request.signal.aborted || token !== access.accessToken) return;
-    const last = Math.max(1, data.total_pages);
-    if (page > last) {
-      await load(last);
-      return;
-    }
-    gridApi.setGridOptions({
-      data: data.items,
-      pagerConfig: { currentPage: page, pageSize, total: data.total },
-    });
-  } catch (error) {
-    if (request.signal.aborted || token !== access.accessToken) return;
-    failed.value = true;
-    forbidden.value = getApiErrorCode(error) === ApiErrorCode.Forbidden;
-    gridApi.setGridOptions({ pagerConfig: { total: 0 } });
-  } finally {
-    if (!request.signal.aborted) {
-      loading.value = false;
-      gridApi.setLoading(false);
-    }
-  }
-}
-
-async function open(action: SupplierAction, target?: Supplier) {
-  if (
-    dialog.value ||
-    (action !== 'view' && !allowed.value) ||
-    (action === 'delete' && target?.status !== 'disabled')
-  )
-    return;
-  detailRequest?.abort();
-  opening.value = false;
-  if (!target || !['edit', 'view'].includes(action)) {
-    dialog.value = { action, target };
-    return;
-  }
-  const request = new AbortController();
-  detailRequest = request;
-  opening.value = true;
-  const token = access.accessToken;
-  try {
-    const supplier = await getSupplierApi(target.id, request.signal);
-    if (request.signal.aborted || token !== access.accessToken) return;
-    if (action === 'view' || allowed.value)
-      dialog.value = { action, target: supplier };
-    else await load();
-  } catch (error) {
-    if (request.signal.aborted || token !== access.accessToken) return;
-    const code = getApiErrorCode(error);
-    if (
-      code === ApiErrorCode.Forbidden ||
-      code === ApiErrorCode.ResourceNotFound
-    )
-      await load();
-  } finally {
-    if (!request.signal.aborted) opening.value = false;
-  }
-}
-
-function closeDialog() {
-  dialog.value = undefined;
-}
-
-onMounted(() => load());
-onDeactivated(() => {
-  detailRequest?.abort();
-  opening.value = false;
-  closeDialog();
-});
-onBeforeUnmount(() => {
-  listRequest?.abort();
-  detailRequest?.abort();
-});
 </script>
 
 <template>
@@ -343,22 +234,12 @@ onBeforeUnmount(() => {
             <span v-else class="text-muted-foreground">—</span>
           </template>
           <template #status="{ row }">
-            <Tag
-              v-if="!allowed"
-              :color="row.status === 'enabled' ? 'green' : 'default'"
-            >
-              {{ statusLabels[row.status] }}
-            </Tag>
-            <Switch
-              v-else
-              :aria-label="`${row.name} · ${row.code} · 状态`"
-              :checked="row.status === 'enabled'"
-              checked-children="启用"
-              un-checked-children="停用"
+            <TableStatusCell
+              :status="row.status"
+              :editable="allowed"
               :disabled="!!dialog"
-              @change="
-                open(row.status === 'enabled' ? 'disable' : 'enable', row)
-              "
+              :label="`${row.name} · ${row.code} · 状态`"
+              @toggle="open($event === 'enabled' ? 'enable' : 'disable', row)"
             />
           </template>
           <template #actions="{ row }">
@@ -386,20 +267,14 @@ onBeforeUnmount(() => {
             </div>
           </template>
           <template #empty>
-            <template v-if="!loading">
-              <div v-if="forbidden">你没有查看供应商的权限</div>
-              <div v-else-if="failed">
-                供应商列表加载失败
-                <Button type="link" @click="load()"> 重试 </Button>
-              </div>
-              <div v-else>
-                {{
-                  Object.keys(filters).length
-                    ? '没有符合筛选条件的供应商'
-                    : '暂无供应商'
-                }}
-              </div>
-            </template>
+            <TableEmptyState
+              entity-name="供应商"
+              :loading="loading"
+              :forbidden="forbidden"
+              :failed="failed"
+              :filtered="hasFilters"
+              @retry="load()"
+            />
           </template>
         </Grid>
       </div>
