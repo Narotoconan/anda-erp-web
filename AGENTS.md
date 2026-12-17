@@ -14,7 +14,8 @@ Anda ERP 业务开发、联调、排错和评审先看 [anda-erp-web](.agents/sk
 
 | 工作内容 | 技能 | 在本项目中的用法 |
 | --- | --- | --- |
-| 页面与组件设计、改版和视觉评审 | [apple-design](.agents/skills/apple-design/SKILL.md) | **首选设计技能**，在确定布局和交互前使用，按[项目设计规范](docs/src/guide/ui-design.md#apple-风格的页面与组件)落地 |
+| 页面与组件布局 | [frontend-design](.agents/skills/frontend-design/SKILL.md) | **负责布局设计**，确定信息层级、空间分配、组件排列、间距和对齐 |
+| 整体视觉与交互 | [apple-design](.agents/skills/apple-design/SKILL.md) | **负责统一 Apple 风格**，把控色彩、排版、圆角、阴影、材质、动效和操作反馈 |
 | Vue 组件、响应式和数据流 | [vue-best-practices](.agents/skills/vue-best-practices/SKILL.md) | 沿用 Vue 3、TypeScript 和 `<script setup>`，先查已有组件和适配器 |
 | 运行时警告、异步异常、缓存页面 | [vue-debug-guides](.agents/skills/vue-debug-guides/SKILL.md) | 区分 Vue 生命周期、Vben 缓存和请求拦截器的行为 |
 | 组件、Store 和路由测试 | [vue-testing-best-practices](.agents/skills/vue-testing-best-practices/SKILL.md) | 沿用 Vitest、happy-dom 和现有测试初始化方式 |
@@ -23,7 +24,7 @@ Pinia、Vue Router 和可复用组合函数的注意事项统一维护在项目�
 
 **复用边界**。业务行为以对应模块契约为准，页面遵循本项目设计规范，框架调用以本仓库适配层、已安装版本的类型和实现为准。通用技能中的独立应用示例仅供参考。先查[已有封装与常见冲突](.agents/skills/anda-erp-web/SKILL.md#已有封装与常见冲突)，避免重复初始化或另建一套业务基础设施。
 
-设计技能 [apple-design](https://github.com/emilkowalski/skills/tree/main/skills/apple-design) 来自 emilkowalski/skills。三个 Vue 通用技能来自 [vuejs-ai/skills 固定版本](https://github.com/vuejs-ai/skills/tree/198f0cd8f7f9c0a3d9b566ccc16de6677519ee78/skills)，保留[上游许可证](.agents/skills/LICENSE)。
+设计技能 [apple-design](https://github.com/emilkowalski/skills/tree/main/skills/apple-design) 来自 emilkowalski/skills。[frontend-design](.agents/skills/frontend-design/SKILL.md) 保留[随附许可证](.agents/skills/frontend-design/LICENSE.txt)。三个 Vue 通用技能来自 [vuejs-ai/skills 固定版本](https://github.com/vuejs-ai/skills/tree/198f0cd8f7f9c0a3d9b566ccc16de6677519ee78/skills)，保留[上游许可证](.agents/skills/LICENSE)。
 
 ## 实现页面或对接接口前
 
@@ -45,7 +46,7 @@ Anda ERP 的业务设计和后端 API 文档位于 **`E:\Code\Rust\anda-erp-api\
 
 ## UI 开发必读
 
-设计、新增、调整或评审页面、组件、样式和交互时，默认优先使用 [apple-design](.agents/skills/apple-design/SKILL.md)，无需用户特别指定 Apple 风格。设计方案须遵循[前端设计规范](docs/src/guide/ui-design.md)，交付前按文末清单验收。后续确认的通用设计规则在同一次变更中更新该文档，并同步相关公共实现。模块特例注明适用范围，避免在此处或各页面重复维护规范。
+新建或修改页面、设计或调整组件样式、调整交互及评审界面时，必须配合使用两项设计技能，无需用户点名。由 `frontend-design` 负责布局，由 `apple-design` 统一整体视觉与交互风格。设计时兼顾 ERP 信息密度、操作效率和中老年用户的可读性。动手前阅读[前端设计规范](docs/src/guide/ui-design.md)，按[设计技能协作流程](docs/src/guide/ui-design.md#设计技能协作流程)执行，并按文末清单验收。后续确认的通用设计规则在同一次变更中更新该文档，并同步相关公共实现。模块特例注明适用范围，避免在此处或各页面重复维护规范。
 
 ### 字体使用
 

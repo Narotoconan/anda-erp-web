@@ -9,7 +9,7 @@ description: 在 Anda ERP 的 Vben 单应用内开发、联调、排查或评审
 
 ## 确认范围与契约
 
-- 设计、调整或评审页面和组件时，优先使用 [apple-design](../apple-design/SKILL.md)。先明确主要任务、信息层级与操作反馈，再按[项目设计规范](../../../docs/src/guide/ui-design.md#apple-风格的页面与组件)选用现有组件，沿用公共排版、主题和表格默认值。组件用法查[本地示例](../../../docs/src/components/introduction.md)和适配层类型，注意区分 antdv-next 与 ant-design-vue。
+- 新建或修改页面、设计或调整组件样式、调整交互或评审界面时，必须配合使用 [frontend-design](../frontend-design/SKILL.md) 和 [apple-design](../apple-design/SKILL.md)。前者负责布局、信息层级和空间分配，后者负责统一 Apple 视觉风格与交互反馈。按[设计技能协作流程](../../../docs/src/guide/ui-design.md#设计技能协作流程)控制改动范围并复核实际效果。组件用法查[本地示例](../../../docs/src/components/introduction.md)和适配层类型，注意区分 antdv-next 与 ant-design-vue。
 - 对接业务前从 AGENTS.md 指定的后端文档目录读取 README.md，按索引查模块 PRD、交互稿和设计。首次接入或调整通用流程读 frontend.md。该目录只读。若本机缺少文档，说明无法核实的部分，继续可独立完成的工作。
 - 在 openapi.json 逐项核对方法、路径、筛选参数、请求体与响应，解析 `$ref`、`allOf`。分别确认列表项、详情和写入字段。区分 UUID、带前导零的业务编号和外层响应码。涉及停用、删除或引用时查 prd/module-relations.md，明确历史回显和新选项的区别。
 
