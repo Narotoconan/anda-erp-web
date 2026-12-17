@@ -29,17 +29,22 @@ import {
   isWriteResultUncertain,
 } from '#/api/error-codes';
 import { useDiscardGuard } from '#/composables/use-discard-guard';
-import { editorModalOptions } from '#/forms/editor';
+import ContactItem from '#/forms/contact-item.vue';
+import {
+  detailModalOptions,
+  editorFieldConfig,
+  editorModalOptions,
+} from '#/forms/editor';
 import { discardPrompt, unchangedMessage } from '#/forms/labels';
 import RecordStatus from '#/forms/record-status.vue';
 import RecordSummary from '#/forms/record-summary.vue';
-import { formatApiTime } from '#/utils/format-api-time';
+import RecordTimes from '#/forms/record-times.vue';
 
 import ContactEditor from './contact-editor.vue';
 import {
   canWrite,
+  cleanContacts,
   contactError,
-  contactLabels,
   contactsChanged,
   customerChanges,
   customerTypeLabels,
@@ -56,7 +61,7 @@ const emit = defineEmits<{
 const dialogTitles = {
   create: '新建客户',
   edit: '编辑客户',
-  view: '查看详情',
+  view: '客户详情',
   enable: '启用',
   disable: '停用',
   delete: '删除',
@@ -66,7 +71,6 @@ const notices: Partial<Record<CustomerAction, string>> = {
   disable: '停用后，新增业务将无法选择此客户。已有记录保留，单位名称仍被占用。',
   delete: '删除后无法恢复。已有记录保留原关联，新建同名客户不会继承这些记录。',
 };
-const detailLabels = { created_at: '创建时间', updated_at: '更新时间' };
 const { action, target } = props;
 const users = useUserStore();
 
@@ -82,6 +86,16 @@ const destructive = action === 'disable' || action === 'delete';
 const contacts = ref<CustomerContact[]>(
   (target?.contacts ?? []).map((row) => ({ ...row })),
 );
+const removed = ref<{ row: CustomerContact; index: number }>();
+function removeContact(index: number) {
+  const [row] = contacts.value.splice(index, 1);
+  if (row && cleanContacts([row]).length > 0) removed.value = { row, index };
+}
+function undoRemoval() {
+  if (!removed.value || contacts.value.length >= 3) return;
+  contacts.value.splice(removed.value.index, 0, removed.value.row);
+  removed.value = undefined;
+}
 function addContact() {
   if (contacts.value.length < 3) contacts.value.push({});
 }
@@ -100,7 +114,7 @@ const detail =
     : undefined;
 const schema = editing ? customerFields(target) : [];
 const [Form, formApi] = useVbenForm({
-  commonConfig: { controlClass: 'w-full', formItemClass: 'mb-0' },
+  commonConfig: editorFieldConfig,
   wrapperClass:
     'grid-cols-1 gap-4 sm:grid-cols-[minmax(0,1.45fr)_minmax(0,1fr)]',
   layout: 'vertical',
@@ -124,7 +138,9 @@ const { canClose, DiscardModal } = useDiscardGuard(
 const [Modal, modalApi] = useVbenModal({
   closeOnClickModal: false,
   fullscreenButton: false,
-  ...editorModalOptions(editing, changingStatus),
+  ...(action === 'view'
+    ? detailModalOptions
+    : editorModalOptions(editing, changingStatus)),
   onBeforeClose: canClose,
   onOpenChange(open) {
     if (!open) emit('close');
@@ -141,10 +157,7 @@ async function save(values?: CustomerInput) {
     !canWrite(users.userRoles)
   )
     return;
-  if (editing) {
-    validateContacts.value = true;
-    if (contacts.value.some(contactError)) return;
-  }
+  if (editing && contacts.value.some(contactError)) return;
   conflict.value = undefined;
   busy.value = true;
   try {
@@ -215,8 +228,12 @@ async function save(values?: CustomerInput) {
 }
 
 function confirm() {
-  if (schema.length > 0) void formApi.validateAndSubmit();
-  else void save();
+  if (editing) {
+    validateContacts.value = true;
+    void formApi.validateAndSubmit();
+  } else {
+    void save();
+  }
 }
 </script>
 
@@ -246,30 +263,25 @@ function confirm() {
       show-icon
       :title="notices[action]"
     />
-    <dl v-if="detail" class="erp-body grid grid-cols-[auto_1fr] gap-3">
-      <dt class="text-muted-foreground">联系人</dt>
-      <dd class="break-all">
-        <div v-for="(row, index) in detail.contacts" :key="index" class="mb-2">
-          <div
-            v-for="key in ['name', 'description', 'contact_info'] as const"
-            :key="key"
-          >
-            {{ contactLabels[key] }} · {{ row[key] || '—' }}
-          </div>
-        </div>
-        <span v-if="!detail.contacts.length">—</span>
-      </dd>
-      <template
-        v-for="field in ['created_at', 'updated_at'] as const"
-        :key="field"
-      >
-        <dt class="text-muted-foreground">{{ detailLabels[field] }}</dt>
-        <dd>{{ formatApiTime(detail[field]) }}</dd>
-      </template>
-    </dl>
+    <template v-if="detail">
+      <h3 class="erp-section-title mb-2">联系人</h3>
+      <ul v-if="detail.contacts.length">
+        <li
+          v-for="(contact, index) in detail.contacts"
+          :key="index"
+          class="py-2"
+        >
+          <ContactItem :contact="contact" :index="index" detail />
+        </li>
+      </ul>
+      <p v-else class="erp-body text-muted-foreground">暂无联系人</p>
+      <RecordTimes :record="detail" />
+    </template>
     <div v-if="editing" class="customer-editor space-y-4">
       <Alert v-if="conflict" type="error" show-icon :title="conflict" />
-      <section class="bg-card rounded-2xl p-4 shadow-sm sm:p-5">
+      <section
+        class="bg-card rounded-2xl px-4 pt-4 pb-1 shadow-sm sm:px-5 sm:pt-5"
+      >
         <div class="mb-4 flex flex-wrap items-center justify-between gap-2">
           <h3 class="erp-section-title">基本资料</h3>
           <RecordStatus
@@ -279,7 +291,7 @@ function confirm() {
           />
         </div>
         <Form :inert="busy || invalidTarget" />
-        <p v-if="!target" class="erp-caption text-muted-foreground mt-3">
+        <p v-if="!target" class="erp-caption text-muted-foreground pb-4">
           保存后自动生成客户编码，默认启用。
         </p>
       </section>
@@ -288,7 +300,9 @@ function confirm() {
         :validate="validateContacts"
         :inert="busy || invalidTarget"
         @add="addContact"
-        @remove="contacts.splice($event, 1)"
+        :can-undo="!!removed && contacts.length < 3"
+        @remove="removeContact"
+        @undo="undoRemoval"
         @change="updateContact"
       />
     </div>

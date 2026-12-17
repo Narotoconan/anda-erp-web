@@ -91,7 +91,7 @@ const [Grid, gridApi] = useVbenVxeGrid<Brand>({
       {
         field: 'name',
         title: '品牌名称',
-        width: 160,
+        width: 220,
         align: 'left',
         showOverflow: 'tooltip',
       },
@@ -112,7 +112,7 @@ const [Grid, gridApi] = useVbenVxeGrid<Brand>({
       {
         field: 'created_at',
         title: '创建时间',
-        minWidth: 184,
+        width: 200,
         formatter: ({ cellValue }: { cellValue: string }) =>
           formatApiTime(cellValue),
       },

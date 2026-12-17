@@ -509,10 +509,12 @@ it('连续保存空账号仍显示用户名和昵称错误，修改后分别清�
         expect.arrayContaining([
           '2–64 个字符，不能包含控制字符',
           '2–128 个字符，不能包含控制字符',
+          '请再次输入新密码',
         ]),
       ),
     );
   }
+  expect(messages()).not.toContain('两次输入的密码不一致');
   fill(inputs().item(0), 'demo');
   await vi.waitFor(() =>
     expect(messages()).not.toContain('2–64 个字符，不能包含控制字符'),
@@ -715,6 +717,9 @@ it('最后一个启用超管停用被拒绝时重新加载列表，不退出或�
   await mount();
   await vi.waitFor(() => expect(accountSwitch()).not.toBeNull());
   expect(button('重置密码')).toBeUndefined();
+  expect(
+    document.querySelector('.vxe-table--main-wrapper tbody')?.textContent,
+  ).toContain('本人');
   expect(button('停用')).toBeUndefined();
   click(accountSwitch());
   await vi.waitFor(() => expect(dialogButton('停用')).toBeDefined());

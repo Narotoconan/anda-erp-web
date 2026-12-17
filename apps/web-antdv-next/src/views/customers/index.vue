@@ -22,6 +22,7 @@ import { useVbenForm } from '#/adapter/form';
 import { useVbenVxeGrid } from '#/adapter/vxe-table';
 import { getCustomerApi, getCustomersApi } from '#/api';
 import { ApiErrorCode, getApiErrorCode } from '#/api/error-codes';
+import ContactItem from '#/forms/contact-item.vue';
 import { statusLabels } from '#/forms/labels';
 
 import CustomerDialog from './customer-dialog.vue';
@@ -30,11 +31,6 @@ import { searchFields } from './schema';
 
 defineOptions({ name: 'Customers' });
 
-const avatarColors = [
-  'bg-blue-50 text-blue-800 dark:bg-blue-400/15 dark:text-blue-200',
-  'bg-teal-50 text-teal-800 dark:bg-teal-400/15 dark:text-teal-200',
-  'bg-violet-100 text-violet-800 dark:bg-violet-400/15 dark:text-violet-200',
-];
 const access = useAccessStore();
 const userStore = useUserStore();
 const forbidden = ref(false);
@@ -303,6 +299,10 @@ onBeforeUnmount(() => {
                 v-for="(contact, index) in row.contacts"
                 :key="index"
                 class="min-w-0"
+                :class="{
+                  'col-span-3': row.contacts.length === 1,
+                  'col-span-2': row.contacts.length === 2 && index === 1,
+                }"
               >
                 <Tooltip
                   :trigger="['hover', 'focus']"
@@ -314,46 +314,9 @@ onBeforeUnmount(() => {
                 >
                   <div
                     tabindex="0"
-                    class="flex items-center gap-2 rounded-lg focus-visible:outline-2 focus-visible:outline-primary"
+                    class="rounded-lg focus-visible:outline-2 focus-visible:outline-primary"
                   >
-                    <span
-                      aria-hidden="true"
-                      class="flex size-8 shrink-0 items-center justify-center rounded-full font-medium"
-                      :class="avatarColors[index]"
-                    >
-                      <template v-if="contact.name">{{
-                        [...contact.name][0]
-                      }}</template>
-                      <svg
-                        v-else
-                        class="size-4"
-                        viewBox="0 0 20 20"
-                        fill="none"
-                        stroke="currentColor"
-                        stroke-width="1.5"
-                        stroke-linecap="round"
-                      >
-                        <circle cx="10" cy="6.25" r="3.5" />
-                        <path d="M3.5 17c.3-3.2 2.7-5 6.5-5s6.2 1.8 6.5 5" />
-                      </svg>
-                    </span>
-                    <div class="min-w-0 flex-1">
-                      <div class="flex items-baseline gap-2">
-                        <span
-                          class="erp-body truncate font-medium"
-                          :class="{
-                            'max-w-[64%] shrink-0': contact.description,
-                          }"
-                          >{{ contact.name || '未填姓名' }}</span>
-                        <span
-                          v-if="contact.description"
-                          class="erp-caption text-muted-foreground truncate"
-                          >{{ contact.description }}</span>
-                      </div>
-                      <span
-                        class="erp-body text-muted-foreground block truncate tabular-nums"
-                        >{{ contact.contact_info || '—' }}</span>
-                    </div>
+                    <ContactItem :contact="contact" :index="index" />
                   </div>
                 </Tooltip>
               </li>

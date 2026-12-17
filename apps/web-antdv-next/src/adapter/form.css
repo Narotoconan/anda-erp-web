@@ -1,10 +1,12 @@
 /* 仅调整弹窗里的可编辑控件，保留组件自身的错误、警告和禁用样式。 */
+.erp-search-card,
 [data-slot='dialog-content'] {
   --erp-field-border: #d5d5d5;
   --erp-field-hover: #bdbdbd;
   --erp-field-hint: hsl(var(--foreground) / 72%);
 }
 
+.dark .erp-search-card,
 .dark [data-slot='dialog-content'] {
   --erp-field-border: #505050;
   --erp-field-hover: #707070;

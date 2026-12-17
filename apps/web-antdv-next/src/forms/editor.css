@@ -10,6 +10,13 @@
   border-radius: 10px;
 }
 
+/* 校验前预留单行提示空间，长文案仍能换行。 */
+.erp-editor-field:not(
+  :has([data-slot='form-message'], [data-slot='form-description'])
+) {
+  padding-bottom: 1lh;
+}
+
 .erp-editor .form-group-header {
   margin-bottom: 1rem;
 }

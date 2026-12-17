@@ -2,7 +2,7 @@ import type { Component } from 'vue';
 
 import type { Brand } from '#/api';
 
-import { createApp } from 'vue';
+import { createApp, nextTick } from 'vue';
 import { createMemoryHistory, createRouter, RouterView } from 'vue-router';
 
 import {
@@ -151,6 +151,23 @@ it('清空选填项只提交变更字段', () => {
   expect(brandChanges(brand, { ...brand, name: ' 淮海 ', remark: '' })).toEqual(
     { remark: null },
   );
+});
+it('新建品牌重复保存时保留必填提示，修正后清除', async () => {
+  await mount();
+  click(button('新建品牌'));
+  await vi.waitFor(() => expect(dialogButton('保存品牌')).toBeDefined());
+  const message = () =>
+    document.querySelector('[role=dialog] [data-slot="form-message"]');
+  for (let i = 0; i < 2; i++) {
+    click(dialogButton('保存品牌'));
+    await nextTick();
+    await vi.waitFor(() =>
+      expect(message()?.textContent).toContain('请输入 2–50 个字符'),
+    );
+  }
+  fill(document.querySelector<HTMLInputElement>('[role=dialog] input'), '淮海');
+  await vi.waitFor(() => expect(message()).toBeNull());
+  expect(api.createBrandApi).not.toHaveBeenCalled();
 });
 it('普通用户只能查看详情', async () => {
   store.userRoles = ['user'];

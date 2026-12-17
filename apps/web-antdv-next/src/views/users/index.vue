@@ -250,11 +250,17 @@ onBeforeUnmount(() => {
             <div class="flex items-center gap-3">
               <span
                 aria-hidden="true"
-                class="bg-primary/10 text-primary flex size-8 shrink-0 items-center justify-center rounded-full text-sm font-medium"
+                class="erp-body flex size-8 shrink-0 items-center justify-center rounded-full bg-slate-100 font-medium text-slate-700 dark:bg-slate-700 dark:text-slate-100"
               >
                 {{ [...row.nickname][0] }}
               </span>
               <span class="truncate">{{ row.username }}</span>
+              <span
+                v-if="row.id === operatorId"
+                class="erp-caption bg-muted text-foreground/75 shrink-0 rounded-md px-2 py-0.5"
+              >
+                本人
+              </span>
             </div>
           </template>
           <template #role="{ row }">

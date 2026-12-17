@@ -20,7 +20,7 @@ export function editorModalOptions(editing: boolean, changingStatus = false) {
   if (!editing) return { contentClass: 'min-h-0 px-5 pb-5' };
   return {
     class:
-      'erp-editor w-[660px] max-w-[calc(100vw-20px)] rounded-[22px] overflow-hidden',
+      'erp-editor w-[660px] max-w-[calc(100vw-20px)] rounded-[22px]! overflow-hidden',
     bordered: false,
     centered: true,
     headerClass: 'px-5 sm:px-6 pt-5 pb-4',
@@ -28,6 +28,20 @@ export function editorModalOptions(editing: boolean, changingStatus = false) {
     footerClass: 'erp-editor-footer gap-2 px-5 py-4 sm:px-6',
   };
 }
+export const editorFieldConfig = {
+  controlClass: 'w-full',
+  formItemClass: 'erp-body erp-editor-field mb-0 pb-0',
+};
+
+export const detailModalOptions = {
+  class: 'w-[520px] max-w-[calc(100vw-20px)] rounded-[22px]! overflow-hidden',
+  bordered: false,
+  centered: true,
+  headerClass: 'px-5 pt-5 pb-4',
+  contentClass: 'min-h-0 px-5',
+  footerClass: 'erp-editor-footer gap-2 px-5 py-4',
+};
+
 type Group = Extract<VbenFormSchema, { type: 'group' }>;
 export type EditorField = Group['children'][number];
 

@@ -48,7 +48,7 @@ export function brandFields(target?: Brand): EditorField[] {
     }, hint);
     return {
       fieldName,
-      formItemClass: fieldName === 'remark' ? 'col-span-full pb-4' : '',
+      formItemClass: fieldName === 'remark' ? 'col-span-full' : '',
       label: brandLabels[fieldName],
       component: fieldName === 'remark' ? 'Textarea' : 'Input',
       componentProps: {

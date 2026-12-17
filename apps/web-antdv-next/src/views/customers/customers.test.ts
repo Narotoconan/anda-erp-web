@@ -171,11 +171,13 @@ it('联系人整体替换、清空、空行和省略', () => {
     ],
   });
   expect(cleanContacts([{}])).toEqual([]);
-  expect(contactError({ name: '张' })).toBe('联系人姓名须为 2–10 个字符');
-  expect(contactError({ description: 'a'.repeat(11) })).toBe(
+  expect(contactError({ name: '张' })?.message).toBe(
+    '联系人姓名须为 2–10 个字符',
+  );
+  expect(contactError({ description: 'a'.repeat(11) })?.message).toBe(
     '描述最多 10 个字符',
   );
-  expect(contactError({ contact_info: '0'.repeat(16) })).toBe(
+  expect(contactError({ contact_info: '0'.repeat(16) })?.message).toBe(
     '联系方式最多 15 个字符',
   );
 });
@@ -202,6 +204,52 @@ async function editCustomer() {
   click(button('编辑'));
   await vi.waitFor(() => expect(dialogButton('移除')).toBeDefined());
 }
+it('撤销移除恢复原顺序和未保存的联系方式', async () => {
+  await editCustomer();
+  const inputs = () =>
+    document.querySelectorAll<HTMLInputElement>('fieldset input');
+  fill(inputs()[2], '000-555');
+  click(dialogButton('添加联系人'));
+  await nextTick();
+  fill(inputs()[5], '000-666');
+  click(dialogButton('移除'));
+  await nextTick();
+  expect(inputs()[2]?.value).toBe('000-666');
+  click(dialogButton('撤销移除'));
+  await nextTick();
+  expect(inputs()[2]?.value).toBe('000-555');
+  expect(inputs()[5]?.value).toBe('000-666');
+  expect(dialogButton('撤销移除')).toBeUndefined();
+});
+it('重复提交同时提示客户名称和联系人错误，修正联系方式不清除名称错误', async () => {
+  await mount();
+  click(button('新建客户'));
+  await vi.waitFor(() => expect(dialogButton('添加联系人')).toBeDefined());
+  click(dialogButton('添加联系人'));
+  await nextTick();
+  const fields = document.querySelectorAll<HTMLInputElement>('fieldset input');
+  fill(fields[0], '小王');
+  for (let i = 0; i < 2; i++) {
+    click(dialogButton('保存客户'));
+    await nextTick();
+    await vi.waitFor(() => {
+      expect(fields[2]?.getAttribute('aria-invalid')).toBe('true');
+      expect(
+        document.querySelector('[data-slot="form-message"]')?.textContent,
+      ).toContain('请输入 2–50 个字符');
+    });
+  }
+  fill(fields[2], '001-25');
+  await vi.waitFor(() => {
+    expect(fields[2]?.getAttribute('aria-invalid')).toBe('false');
+    expect(document.body.textContent).not.toContain('请补充联系方式');
+    expect(
+      document.querySelector('[data-slot="form-message"]')?.textContent,
+    ).toContain('请输入 2–50 个字符');
+  });
+  expect(api.createCustomerApi).not.toHaveBeenCalled();
+});
+
 it('删除最后一位联系人提交空数组', async () => {
   await editCustomer();
   click(dialogButton('移除'));
@@ -437,7 +485,8 @@ it('单位客户横排展示三位联系人，保留原文并处理缺失字段'
   expect(first?.textContent).toContain('001-23');
   expect(second?.textContent).toContain('收货');
   expect(second?.textContent).toContain('—');
-  expect(third?.textContent).toContain('未填姓名');
+  expect(third?.textContent).not.toContain('未填姓名');
+  expect(third?.textContent).toContain('—');
   expect(third?.textContent).toContain('001 02-3');
   expect(third?.querySelector('[tabindex="0"]')).toBeTruthy();
 });

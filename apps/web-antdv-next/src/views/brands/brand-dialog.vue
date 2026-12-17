@@ -24,10 +24,15 @@ import {
   isWriteResultUncertain,
 } from '#/api/error-codes';
 import { useDiscardGuard } from '#/composables/use-discard-guard';
-import { editorGroup, editorModalOptions } from '#/forms/editor';
+import {
+  detailModalOptions,
+  editorFieldConfig,
+  editorGroup,
+  editorModalOptions,
+} from '#/forms/editor';
 import { discardPrompt, unchangedMessage } from '#/forms/labels';
 import RecordSummary from '#/forms/record-summary.vue';
-import { formatApiTime } from '#/utils/format-api-time';
+import RecordTimes from '#/forms/record-times.vue';
 
 import { brandChanges, canWrite, normalizeBrand } from './model';
 import { brandFields } from './schema';
@@ -41,7 +46,7 @@ const emit = defineEmits<{
 const dialogTitles = {
   create: '新建品牌',
   edit: '编辑品牌',
-  view: '查看详情',
+  view: '品牌详情',
   enable: '启用',
   disable: '停用',
   delete: '删除',
@@ -54,8 +59,6 @@ const notices: Partial<Record<BrandAction, string>> = {
 const detailLabels = {
   company_name: '品牌企业名称',
   remark: '备注',
-  created_at: '创建时间',
-  updated_at: '更新时间',
 };
 const { action, target } = props;
 const users = useUserStore();
@@ -70,13 +73,18 @@ const editing = action === 'create' || action === 'edit';
 const changingStatus = action === 'enable' || action === 'disable';
 const destructive = action === 'disable' || action === 'delete';
 const schema = editing
-  ? [editorGroup('品牌资料', brandFields(target), target)]
+  ? [
+      {
+        ...editorGroup('品牌资料', brandFields(target), target),
+        formItemClass:
+          'bg-card rounded-2xl px-4 pt-4 pb-1 shadow-sm sm:px-5 sm:pt-5',
+        wrapperClass:
+          'grid-cols-1 gap-x-4 gap-y-1 sm:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]',
+      },
+    ]
   : [];
 const [Form, formApi] = useVbenForm({
-  commonConfig: {
-    controlClass: 'w-full',
-    ...(editing ? { formItemClass: 'mb-0' } : {}),
-  },
+  commonConfig: editorFieldConfig,
   wrapperClass: editing ? 'grid-cols-1 gap-4' : 'grid-cols-1',
   layout: 'vertical',
   schema,
@@ -96,7 +104,9 @@ const { canClose, DiscardModal } = useDiscardGuard(
 const [Modal, modalApi] = useVbenModal({
   closeOnClickModal: false,
   fullscreenButton: false,
-  ...editorModalOptions(editing, changingStatus),
+  ...(action === 'view'
+    ? detailModalOptions
+    : editorModalOptions(editing, changingStatus)),
   onBeforeClose: canClose,
   onOpenChange(open) {
     if (!open) emit('close');
@@ -210,29 +220,17 @@ function confirm() {
       show-icon
       :title="notices[action]"
     />
-    <dl
-      v-if="action === 'view' && target"
-      class="erp-body grid grid-cols-[auto_1fr] gap-3"
-    >
-      <template
-        v-for="field in [
-          'company_name',
-          'remark',
-          'created_at',
-          'updated_at',
-        ] as const"
-        :key="field"
-      >
-        <dt class="text-muted-foreground">{{ detailLabels[field] }}</dt>
-        <dd class="break-all whitespace-pre-wrap">
-          {{
-            field === 'created_at' || field === 'updated_at'
-              ? formatApiTime(target[field])
-              : target[field] || '—'
-          }}
-        </dd>
-      </template>
-    </dl>
+    <template v-if="action === 'view' && target">
+      <dl class="erp-body grid grid-cols-[auto_minmax(0,1fr)] gap-3">
+        <template v-for="(label, field) in detailLabels" :key="field">
+          <dt class="text-foreground/75">{{ label }}</dt>
+          <dd class="break-all whitespace-pre-wrap">
+            {{ target[field] || '—' }}
+          </dd>
+        </template>
+      </dl>
+      <RecordTimes :record="target" />
+    </template>
     <Alert
       v-if="conflict"
       class="mb-4"

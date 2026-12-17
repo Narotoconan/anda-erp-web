@@ -27,14 +27,19 @@ export function cleanContacts(rows: CustomerContact[]) {
     }))
     .filter((row) => row.name || row.contact_info || row.description);
 }
-export function contactError(row: CustomerContact) {
+export function contactError(
+  row: CustomerContact,
+): undefined | { field: keyof CustomerContact; message: string } {
   const name = row.name?.trim().match(/./gsu)?.length ?? 0;
-  if (name && (name < 2 || name > 10)) return '联系人姓名须为 2–10 个字符';
+  if (name && (name < 2 || name > 10))
+    return { field: 'name', message: '联系人姓名须为 2–10 个字符' };
   if ((row.description?.trim().match(/./gsu)?.length ?? 0) > 10)
-    return '描述最多 10 个字符';
+    return { field: 'description', message: '描述最多 10 个字符' };
   const info = row.contact_info?.trim().match(/./gsu)?.length ?? 0;
-  if (name && !info) return '请补充联系方式';
-  if (info > 15) return '联系方式最多 15 个字符';
+  if (name && !info)
+    return { field: 'contact_info', message: '请补充联系方式' };
+  if (info > 15)
+    return { field: 'contact_info', message: '联系方式最多 15 个字符' };
   return undefined;
 }
 export function contactsChanged(

@@ -26,7 +26,12 @@ import {
 } from '#/api/error-codes';
 import { useDiscardGuard } from '#/composables/use-discard-guard';
 import { passwordFields } from '#/forms/account';
-import { editorGroup, editorModalOptions } from '#/forms/editor';
+import {
+  detailModalOptions,
+  editorFieldConfig,
+  editorGroup,
+  editorModalOptions,
+} from '#/forms/editor';
 import { discardPrompt, roleLabels, unchangedMessage } from '#/forms/labels';
 import RecordSummary from '#/forms/record-summary.vue';
 import { useAuthStore } from '#/store';
@@ -87,10 +92,7 @@ function buildSchema() {
 const schema = buildSchema();
 
 const [Form, formApi] = useVbenForm({
-  commonConfig: {
-    controlClass: 'w-full',
-    formItemClass: 'erp-body user-field mb-0 pb-0',
-  },
+  commonConfig: editorFieldConfig,
   wrapperClass: isProfile ? 'grid-cols-1 gap-4' : 'grid-cols-1 gap-y-0',
   layout: 'vertical',
   schema,
@@ -107,7 +109,9 @@ const { canClose, DiscardModal } = useDiscardGuard(
 const [Modal, modalApi] = useVbenModal({
   closeOnClickModal: false,
   fullscreenButton: false,
-  ...editorModalOptions(isProfile, changingStatus),
+  ...(action === 'reset'
+    ? detailModalOptions
+    : editorModalOptions(isProfile, changingStatus)),
   onBeforeClose: canClose,
   onOpenChange(open) {
     if (!open) emit('close');
@@ -239,14 +243,17 @@ function confirm() {
       title="账号已不存在或你无权操作，请返回列表核对。"
     />
     <Alert
-      v-else-if="!changingStatus && target && !isProfile"
-      :type="destructive ? 'warning' : 'info'"
+      v-else-if="action === 'delete'"
+      type="warning"
       show-icon
       :title="notices[action]"
     />
+    <p v-else-if="action === 'reset'" class="erp-body text-foreground/75">
+      {{ notices.reset }}
+    </p>
     <Form
       v-if="schema.length"
-      class="user-fields"
+      class="user-fields erp-editor"
       :class="{ 'mt-4': !isProfile || invalidTarget }"
       :inert="busy || invalidTarget"
     />
@@ -258,7 +265,7 @@ function confirm() {
     </p>
     <template #footer>
       <Button
-        :type="isProfile ? 'text' : 'default'"
+        :type="isProfile || action === 'reset' ? 'text' : 'default'"
         :disabled="busy"
         @click="modalApi.close()"
       >
@@ -285,15 +292,5 @@ function confirm() {
 
 .user-fields :deep(.form-group-header) {
   margin-bottom: 0.5rem;
-}
-
-/* 空闲时预留一行提示，校验时由实际文案占用，长提示仍可换行。 */
-.user-fields
-  :deep(
-    .user-field:not(
-      :has([data-slot='form-message'], [data-slot='form-description'])
-    )
-  ) {
-  padding-bottom: 1lh;
 }
 </style>

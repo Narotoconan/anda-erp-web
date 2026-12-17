@@ -29,6 +29,7 @@ export function textRule(field: 'nickname' | 'password' | 'username') {
 
 export function passwordFields(self: boolean): EditorField[] {
   const fields: EditorField[] = [];
+  const confirmRequired = '请再次输入新密码';
   if (self) {
     fields.push({
       component: 'VbenInputPassword',
@@ -61,9 +62,11 @@ export function passwordFields(self: boolean): EditorField[] {
         triggerFields: ['password'],
         resolve: ({ values }) => ({
           rules: z
-            .string({ error: '两次输入的密码不一致' })
+            .string({ error: confirmRequired })
+            .min(1, confirmRequired)
             .refine(
-              (value) => !!value && value === values.password,
+              (value) =>
+                !value || !values.password || value === values.password,
               '两次输入的密码不一致',
             ),
         }),

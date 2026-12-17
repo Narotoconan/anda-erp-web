@@ -54,7 +54,7 @@
 .erp-search-card
   .ant-select:not(.ant-select-focused, .ant-select-open, :hover) {
   background: hsl(var(--foreground) / 3.5%);
-  border-color: hsl(var(--foreground) / 9%);
+  border-color: var(--erp-field-border);
 }
 
 .erp-search-card :is(.erp-reset, .erp-query),
@@ -110,11 +110,26 @@
   border-radius: 8px;
 }
 
-.dark .erp-list-card .ant-btn-link:not(:disabled) {
+/* 启用开关和普通操作继承 antdv-next 的主题色与交互态。 */
+.erp-list-card .ant-switch:not(.ant-switch-checked) {
+  background-color: #70747f;
+}
+
+.dark .erp-list-card .ant-switch:not(.ant-switch-checked) {
+  background-color: #656b78;
+}
+
+.erp-list-card .ant-switch:not(.ant-switch-checked, :disabled):hover {
+  filter: brightness(0.92);
+}
+
+.dark :is(.erp-list-card, .erp-editor) .ant-btn-link:not(:disabled) {
   color: color-mix(in srgb, hsl(var(--primary)), white 42%);
 }
 
-.dark .erp-list-card .ant-btn-link.ant-btn-dangerous:not(:disabled) {
+.dark
+  :is(.erp-list-card, .erp-editor)
+  .ant-btn-link.ant-btn-dangerous:not(:disabled) {
   color: color-mix(in srgb, hsl(var(--destructive)), white 45%);
 }
 
@@ -129,6 +144,7 @@
   min-height: 28px;
   padding-inline: 10px;
   margin: 0;
+  font-size: var(--erp-size-body);
   vertical-align: middle;
-  border-radius: 9px;
+  border-radius: 999px;
 }
