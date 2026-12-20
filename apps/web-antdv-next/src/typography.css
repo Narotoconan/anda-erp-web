@@ -86,3 +86,8 @@ body,
 .ant-input-number-input {
   text-align: right;
 }
+
+/* 带右侧步进按钮的数字框预留按钮宽度，避免右对齐或长数字与按钮重叠。 */
+.ant-input-number:has(.ant-input-number-actions) .ant-input-number-input {
+  padding-inline-end: 2rem;
+}

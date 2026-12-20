@@ -5,7 +5,10 @@ export const ApiErrorCode = {
   ResourceNotFound: 40_402,
   NameExists: 40_902,
   DisableBeforeDelete: 40_903,
+  HasRelatedRecords: 40_904,
+  RelatedResourceDisabled: 40_905,
   OperationNotAllowed: 40_907,
+  RelatedTypeMismatch: 40_908,
 } as const;
 
 export function getApiErrorMessage(error: unknown) {
