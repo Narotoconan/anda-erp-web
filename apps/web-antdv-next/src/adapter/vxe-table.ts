@@ -21,6 +21,12 @@ import './vxe-table.css';
 setupVbenVxeTable({
   configVxeTable: (vxeUI) => {
     vxeUI.setConfig({
+      modal: {
+        border: false,
+        escClosable: true,
+        showTitleBackground: false,
+        width: 400,
+      },
       grid: {
         align: 'center',
         border: true,
@@ -47,6 +53,41 @@ setupVbenVxeTable({
         size: 'small',
       } as VxeTableGridOptions,
     });
+
+    if (vxeUI.modal) {
+      const modalApi = vxeUI.modal;
+      type ConfirmFn = typeof modalApi.confirm;
+      const rawConfirm = Object.getOwnPropertyDescriptor(modalApi, 'confirm')
+        ?.value as ConfirmFn | undefined;
+      if (rawConfirm) {
+        modalApi.confirm = ((...args: unknown[]) => {
+          const [first] = args;
+          if (
+            typeof first === 'object' &&
+            first !== null &&
+            'content' in first &&
+            first.content === vxeUI.getI18n('vxe.custom.cstmConfirmRestore')
+          ) {
+            const opts = first as Record<string, unknown>;
+            const prevClass =
+              typeof opts.className === 'string' ? opts.className : '';
+            return Reflect.apply(rawConfirm, modalApi, [
+              {
+                ...opts,
+                title: '恢复默认列配置？',
+                content: '恢复后将重置当前列表的列显隐、排序和列宽调整。',
+                cancelButtonText: '取消',
+                confirmButtonText: '恢复默认',
+                className: [prevClass, 'erp-vxe-confirm']
+                  .filter(Boolean)
+                  .join(' '),
+              },
+            ]);
+          }
+          return Reflect.apply(rawConfirm, modalApi, args);
+        }) as ConfirmFn;
+      }
+    }
 
     // 表格配置项可以用 cellRender: { name: 'CellImage' },
     vxeUI.renderer.add('CellImage', {

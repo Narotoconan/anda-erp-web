@@ -244,6 +244,14 @@ it('拖动表头保存列宽，恢复默认后清除调整', async () => {
       '.vxe-modal--footer-right button:last-child',
     );
   await vi.waitFor(() => expect(confirm()).not.toBeNull());
+  const confirmDialog = document.querySelector(
+    '.vxe-modal--wrapper.type--confirm',
+  );
+  expect(confirmDialog?.textContent).toContain('恢复默认列配置？');
+  expect(confirmDialog?.textContent).toContain(
+    '恢复后将重置当前列表的列显隐、排序和列宽调整。',
+  );
+  expect(confirm()?.textContent?.trim()).toBe('恢复默认');
   click(confirm());
   await vi.waitFor(() => expect(width()).toBe('182px'));
   await vi.waitFor(() => expect(hasStoredSettings()).toBe(false));
