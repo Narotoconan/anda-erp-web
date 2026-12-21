@@ -926,12 +926,22 @@ describe('货物类目管理 4 列默认树形表格与居中详情弹窗', () =
     expect(document.querySelector('[role=dialog]')?.textContent).not.toContain(
       '默认规格',
     );
-    // 默认选分类节点时隐藏统计单位
+    // 默认选分类节点时隐藏统计单位；单列收缩只作用于顶层表单栅格，不波及节点类型双列分段控件
     expect(
       document.querySelector(
         '[role=dialog] input[placeholder="如：具、箱、台（1–10 个字符）"]',
       ),
     ).toBeNull();
+    expect(
+      document.querySelector(
+        '[role=dialog] .category-form-single .category-form-grid',
+      ),
+    ).not.toBeNull();
+    const nodeTypeGroup = document.querySelector<HTMLElement>(
+      '[role=dialog] [role=radiogroup]',
+    );
+    expect(nodeTypeGroup?.classList.contains('grid-cols-2')).toBe(true);
+    expect(nodeTypeGroup?.classList.contains('category-form-grid')).toBe(false);
 
     const goodsRadio = [
       ...document.querySelectorAll<HTMLButtonElement>(
@@ -944,6 +954,9 @@ describe('货物类目管理 4 列默认树形表格与居中详情弹窗', () =
         '默认规格',
       ),
     );
+    expect(
+      document.querySelector('[role=dialog] .category-form-single'),
+    ).toBeNull();
 
     fill(
       document.querySelector<HTMLInputElement>(

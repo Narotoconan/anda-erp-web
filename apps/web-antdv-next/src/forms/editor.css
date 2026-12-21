@@ -46,10 +46,41 @@
   margin: 0;
   border-radius: 20px;
   box-shadow: none;
+  transition: transform 90ms ease;
+}
+
+.erp-status-footer .ant-btn:active:not(:disabled) {
+  transform: scale(0.98);
 }
 
 .erp-status-footer .ant-btn-default:not(:hover, :active) {
   color: hsl(var(--foreground));
   background-color: hsl(var(--muted));
   border-color: transparent;
+}
+
+/* 二层确认弹窗叠于一层白卡之上时，用更强景深投影与微描边拉开层次，深色模式表面微提亮。 */
+.erp-nested-confirm {
+  box-shadow:
+    0 28px 64px hsl(var(--foreground) / 26%),
+    0 8px 20px hsl(var(--foreground) / 12%),
+    0 0 0 1px hsl(var(--foreground) / 8%);
+}
+
+.dark .erp-nested-confirm {
+  background-color: color-mix(
+    in srgb,
+    hsl(var(--card)),
+    hsl(var(--foreground)) 5%
+  );
+  box-shadow:
+    0 32px 72px rgb(0 0 0 / 70%),
+    0 8px 24px rgb(0 0 0 / 42%),
+    0 0 0 1px rgb(255 255 255 / 13%);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .erp-status-footer .ant-btn:active:not(:disabled) {
+    transform: none;
+  }
 }

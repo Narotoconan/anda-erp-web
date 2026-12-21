@@ -76,6 +76,8 @@ import { message, Modal, notification } from 'antdv-next';
 import { upload_file } from '#/api';
 
 import { createThemeAwareButton } from './theme-aware-button';
+
+import '../message.css';
 type AdapterUploadProps = UploadProps & {
   aspectRatio?: string;
   crop?: boolean;
@@ -686,6 +688,7 @@ export interface ComponentPropsMap {
 
 async function initComponentAdapter() {
   setDefaultModalProps({ draggable: true, overflow: false });
+  message.config?.({ top: 16 });
 
   const components: Partial<Record<ComponentType, Component>> = {
     // 如果你的组件体积比较大，可以使用异步加载

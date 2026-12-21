@@ -1,20 +1,29 @@
 <script setup lang="ts">
-defineProps<{
+const {
+  title,
+  tone = 'primary',
+  compact = false,
+} = defineProps<{
+  compact?: boolean;
   title: string;
   tone?: 'danger' | 'primary';
 }>();
 </script>
 
 <template>
-  <span class="flex flex-col items-center gap-2 text-center">
+  <span
+    class="flex flex-col items-center text-center"
+    :class="compact ? 'gap-2.5' : 'gap-2'"
+  >
     <span
       aria-hidden="true"
-      class="inline-flex size-11 items-center justify-center rounded-2xl"
-      :class="
+      class="inline-flex items-center justify-center rounded-2xl"
+      :class="[
+        compact ? 'size-10' : 'size-11',
         tone === 'danger'
           ? 'bg-destructive/12 text-rose-600 dark:text-rose-400'
-          : 'bg-primary/12 text-primary'
-      "
+          : 'bg-primary/12 text-primary',
+      ]"
     >
       <svg
         v-if="tone === 'danger'"

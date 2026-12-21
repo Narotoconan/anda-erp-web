@@ -43,6 +43,25 @@ export const detailModalOptions = {
   footerClass: 'erp-editor-footer gap-2 px-5 py-4',
 };
 
+/** 叠于编辑弹窗或表单页之上的二层确认弹窗配置：更紧凑、轻模糊景深、去关闭叉防歧义。 */
+export const nestedConfirmModalOptions = {
+  animationType: 'scale' as const,
+  bordered: false,
+  centered: true,
+  class:
+    'erp-status-dialog erp-nested-confirm w-[360px] max-w-[calc(100vw-32px)] overflow-hidden rounded-[24px]!',
+  closable: false,
+  closeOnClickModal: false,
+  closeOnPressEscape: true,
+  contentClass:
+    'erp-body text-foreground/80 min-h-0 px-6 pt-0 pb-1 text-center text-pretty',
+  draggable: false,
+  footerClass: 'erp-status-footer gap-2.5 px-5 pt-5 pb-5',
+  fullscreenButton: false,
+  headerClass: 'px-6 pt-6 pb-2.5',
+  overlayBlur: 2,
+};
+
 type Group = Extract<VbenFormSchema, { type: 'group' }>;
 export type EditorField = Group['children'][number];
 

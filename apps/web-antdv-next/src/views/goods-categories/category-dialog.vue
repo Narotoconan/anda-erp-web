@@ -267,7 +267,7 @@ const schema = editing
 
 const [Form, formApi] = useVbenForm({
   commonConfig: editorFieldConfig,
-  wrapperClass: 'grid-cols-1 gap-x-4 sm:grid-cols-2',
+  wrapperClass: 'category-form-grid grid-cols-1 gap-x-4 sm:grid-cols-2',
   layout: 'vertical',
   schema,
   showDefaultActions: false,
@@ -845,7 +845,8 @@ const confirmButtonText = computed(() => {
   border-color: hsl(var(--primary));
 }
 
-.category-editor .category-form-single :deep(.grid) {
+/* 仅收缩顶层表单栅格为单列，避免误伤节点类型分段控件等内部 .grid 容器。 */
+.category-editor .category-form-single :deep(.category-form-grid) {
   grid-template-columns: minmax(0, 1fr);
 }
 

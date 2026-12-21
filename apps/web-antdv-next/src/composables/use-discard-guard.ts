@@ -1,10 +1,16 @@
-import { onBeforeUnmount } from 'vue';
+import { defineComponent, h, onBeforeUnmount } from 'vue';
 import { onBeforeRouteLeave } from 'vue-router';
 
 import { useVbenModal } from '@vben/common-ui';
 import { useAccessStore } from '@vben/stores';
 
 import { useConfirmDialog } from '@vueuse/core';
+import { Button } from 'antdv-next';
+
+import ConfirmTitle from '#/forms/confirm-title.vue';
+import { nestedConfirmModalOptions } from '#/forms/editor';
+
+const discardTitle = '放弃未保存的修改？';
 
 export function useDiscardGuard(
   isDirty: () => boolean,
@@ -13,18 +19,44 @@ export function useDiscardGuard(
   const access = useAccessStore();
   const token = access.accessToken;
   const decision = useConfirmDialog();
-  const [DiscardModal, modal] = useVbenModal({
-    title: '未保存的修改',
-    cancelText: '继续编辑',
-    confirmText: '放弃修改',
-    contentClass: 'min-h-0 p-5',
-    fullscreenButton: false,
-    onConfirm() {
-      decision.confirm();
-      void modal.close();
-    },
+  const [RawDiscardModal, modal] = useVbenModal({
+    ...nestedConfirmModalOptions,
+    title: discardTitle,
     onOpenChange(open) {
       if (!open && decision.isRevealed.value) decision.cancel();
+    },
+  });
+
+  function confirmDiscard() {
+    decision.confirm();
+    void modal.close();
+  }
+
+  function keepEditing() {
+    void modal.close();
+  }
+
+  const DiscardModal = defineComponent({
+    name: 'DiscardModal',
+    setup(_props, { attrs, slots }) {
+      return () =>
+        h(RawDiscardModal, attrs, {
+          title: () =>
+            h(ConfirmTitle, {
+              compact: true,
+              title: discardTitle,
+              tone: 'danger',
+            }),
+          default: () => slots.default?.(),
+          footer: () => [
+            h(Button, { onClick: keepEditing }, () => '继续编辑'),
+            h(
+              Button,
+              { danger: true, onClick: confirmDiscard, type: 'primary' },
+              () => '放弃修改',
+            ),
+          ],
+        });
     },
   });
 
