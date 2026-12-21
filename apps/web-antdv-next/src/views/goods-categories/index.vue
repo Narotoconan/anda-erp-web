@@ -143,6 +143,8 @@ const [Grid, gridApi] = useVbenVxeGrid<CategoryTableRow>({
         title: '类目名称',
         minWidth: 320,
         align: 'left',
+        showOverflow: false,
+        className: 'category-name-col',
         slots: { default: 'name' },
       },
       {
@@ -508,43 +510,98 @@ onBeforeUnmount(() => {
           </template>
 
           <template #name="{ row }">
-            <div
-              class="flex min-w-0 items-center gap-1.5"
-              :style="{ paddingLeft: `${(row.depth - 1) * 24}px` }"
-            >
-              <button
-                v-if="row.hasChildren"
-                type="button"
-                class="tree-toggle-btn text-muted-foreground hover:bg-foreground/[0.08] hover:text-foreground inline-flex size-6 shrink-0 cursor-pointer items-center justify-center rounded-md border-0 bg-transparent transition-transform focus-visible:outline-2 focus-visible:outline-primary"
-                :aria-expanded="row.expanded"
-                :aria-label="
-                  row.expanded ? `收起 ${row.name}` : `展开 ${row.name}`
-                "
-                @click.stop="toggleExpand(row.id)"
+            <div class="category-tree-cell flex min-w-0 flex-1 items-center">
+              <span
+                v-if="row.depth > 1"
+                aria-hidden="true"
+                class="tree-guides flex shrink-0 self-stretch"
+              >
+                <span
+                  v-for="(hasNext, level) in row.ancestorHasNext"
+                  :key="level"
+                  class="tree-guide-slot"
+                >
+                  <svg
+                    v-if="hasNext"
+                    class="tree-guide-svg"
+                    viewBox="0 0 22 58"
+                    preserveAspectRatio="none"
+                  >
+                    <path class="tree-line-trunk" d="M 11 -0.5 V 58.5" />
+                  </svg>
+                </span>
+                <span class="tree-guide-slot">
+                  <svg
+                    class="tree-guide-svg"
+                    viewBox="0 0 22 58"
+                    preserveAspectRatio="none"
+                  >
+                    <path
+                      v-if="!row.isLast"
+                      class="tree-line-trunk"
+                      d="M 11 -0.5 V 58.5"
+                    />
+                    <path
+                      class="tree-line-branch"
+                      :d="
+                        row.isLast
+                          ? `M 11 -0.5 V 22 Q 11 29 18 29 H ${row.hasChildren ? 21 : 24}`
+                          : `M 11 22 Q 11 29 18 29 H ${row.hasChildren ? 21 : 24}`
+                      "
+                    />
+                  </svg>
+                </span>
+              </span>
+
+              <span
+                class="tree-parent-stem inline-flex shrink-0 items-center justify-center self-stretch"
+                :class="{
+                  'has-stem-width': row.hasChildren || row.depth === 1,
+                }"
               >
                 <svg
+                  v-if="row.expanded"
                   aria-hidden="true"
-                  class="size-3.5 transition-transform duration-150"
-                  :class="{ 'rotate-90': row.expanded }"
-                  viewBox="0 0 16 16"
-                  fill="none"
-                  stroke="currentColor"
-                  stroke-width="1.8"
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
+                  class="tree-guide-svg"
+                  viewBox="0 0 22 58"
+                  preserveAspectRatio="none"
                 >
-                  <path d="m6 3.5 4.5 4.5L6 12.5" />
+                  <path class="tree-line-trunk" d="M 11 39 V 58.5" />
                 </svg>
-              </button>
-              <span
-                v-else
-                aria-hidden="true"
-                class="inline-block size-6 shrink-0"
-              ></span>
+                <button
+                  v-if="row.hasChildren"
+                  type="button"
+                  class="tree-toggle-btn text-muted-foreground hover:bg-foreground/[0.08] hover:text-foreground relative z-10 inline-flex size-5 shrink-0 cursor-pointer items-center justify-center rounded-md border-0 bg-transparent transition-transform focus-visible:outline-2 focus-visible:outline-primary"
+                  :aria-expanded="row.expanded"
+                  :aria-label="
+                    row.expanded ? `收起 ${row.name}` : `展开 ${row.name}`
+                  "
+                  @click.stop="toggleExpand(row.id)"
+                >
+                  <svg
+                    aria-hidden="true"
+                    class="size-3.5 transition-transform duration-150"
+                    :class="{ 'rotate-90': row.expanded }"
+                    viewBox="0 0 16 16"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="1.8"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                  >
+                    <path d="m6 3.5 4.5 4.5L6 12.5" />
+                  </svg>
+                </button>
+                <span
+                  v-else-if="row.depth === 1"
+                  aria-hidden="true"
+                  class="inline-block size-5 shrink-0"
+                ></span>
+              </span>
 
               <span
                 aria-hidden="true"
-                class="inline-flex size-7 shrink-0 items-center justify-center rounded-lg"
+                class="mr-2 ml-1.5 inline-flex size-7 shrink-0 items-center justify-center rounded-lg"
                 :class="
                   row.node_type === 'category'
                     ? 'bg-amber-500/12 text-amber-700 dark:bg-amber-400/15 dark:text-amber-300'
@@ -590,7 +647,7 @@ onBeforeUnmount(() => {
 
               <span
                 v-if="row.codeMatched && !codeColumnVisible"
-                class="erp-caption bg-foreground/[0.06] text-muted-foreground shrink-0 rounded-md px-2 py-0.5 tabular-nums"
+                class="erp-caption bg-foreground/[0.06] text-muted-foreground ml-2 shrink-0 rounded-md px-2 py-0.5 tabular-nums"
               >
                 {{ row.code }}
               </span>
@@ -721,6 +778,90 @@ onBeforeUnmount(() => {
 
 :deep(.category-row-focused) {
   background-color: hsl(var(--primary) / 7%);
+}
+
+/* 穿透 VXE 单元格上下内边距与内部 wrapper，保证树形竖线跨行无缝贯通。 */
+:deep(.vxe-body--column.category-name-col) {
+  padding-top: 0;
+  padding-bottom: 0;
+}
+
+:deep(.vxe-body--column.category-name-col.is--pg-top > .vxe-cell),
+:deep(.vxe-body--column.category-name-col.is--pg-bottom > .vxe-cell),
+:deep(.vxe-body--column.category-name-col > .vxe-cell) {
+  display: flex;
+  align-items: stretch;
+  height: 100%;
+  min-height: 58px;
+  padding-top: 0;
+  padding-bottom: 0;
+  overflow: visible;
+}
+
+:deep(.vxe-body--column.category-name-col > .vxe-cell > .vxe-cell--wrapper) {
+  display: flex;
+  flex: 1;
+  align-items: stretch;
+  min-width: 0;
+  height: 100%;
+}
+
+.category-tree-cell {
+  --category-tree-line: color-mix(
+    in srgb,
+    hsl(var(--foreground)) 32%,
+    hsl(var(--card))
+  );
+  --category-tree-line-active: color-mix(
+    in srgb,
+    hsl(var(--primary)) 75%,
+    hsl(var(--card))
+  );
+
+  height: 100%;
+  min-height: 58px;
+}
+
+.tree-guide-slot {
+  position: relative;
+  flex-shrink: 0;
+  align-self: stretch;
+  width: 22px;
+}
+
+.tree-guide-svg {
+  position: absolute;
+  inset: 0;
+  width: 22px;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.tree-line-trunk,
+.tree-line-branch {
+  fill: none;
+  stroke: var(--category-tree-line);
+  stroke-width: 1.5;
+  vector-effect: non-scaling-stroke;
+}
+
+.tree-line-branch {
+  stroke-linecap: round;
+  transition: stroke 140ms ease;
+}
+
+:deep(.vxe-body--row:hover) .tree-line-branch,
+:deep(.vxe-body--row.row--hover) .tree-line-branch {
+  stroke: var(--category-tree-line-active);
+}
+
+.tree-parent-stem {
+  position: relative;
+}
+
+.tree-parent-stem.has-stem-width {
+  width: 22px;
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -23,6 +23,7 @@ import {
 } from '#/api';
 import { ApiErrorCode, getApiErrorMessage } from '#/api/error-codes';
 import { useEntityDialog } from '#/composables/use-entity-dialog';
+import ConfirmTitle from '#/forms/confirm-title.vue';
 import {
   detailModalOptions,
   editorFieldConfig,
@@ -292,6 +293,12 @@ async function confirm() {
     "
     :closable="!busy"
   >
+    <template v-if="changingStatus" #title>
+      <ConfirmTitle
+        :title="`${dialogTitles[action]}供应商？`"
+        :tone="destructive ? 'danger' : 'primary'"
+      />
+    </template>
     <RecordSummary
       v-if="target && !editing && action !== 'view'"
       :name="target.name"

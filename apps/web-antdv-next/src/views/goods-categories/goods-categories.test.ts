@@ -274,6 +274,64 @@ describe('类目数据模型与纯函数', () => {
       'cat-goods',
       'cat-disabled',
     ]);
+    expect(expanded.map((r) => r.isLast)).toEqual([true, false, true]);
+    expect(expanded.map((r) => r.ancestorHasNext)).toEqual([[], [], []]);
+
+    // 三层嵌套验证祖先贯穿线标记（中间分支传 true，末分支传 false）
+    const nestedTree: GoodsCategoryTreeNode[] = [
+      {
+        ...rootTree,
+        children: [
+          {
+            id: 'mid',
+            name: '灭火器材',
+            code: 'C00001-00002',
+            node_type: 'category',
+            status: 'enabled',
+            children: [
+              {
+                id: 'leaf-1',
+                name: '干粉灭火器',
+                code: 'C00001-00002-00003',
+                node_type: 'goods',
+                status: 'enabled',
+                children: [],
+              },
+            ],
+          },
+          {
+            id: 'tail',
+            name: '水带',
+            code: 'C00001-00004',
+            node_type: 'category',
+            status: 'enabled',
+            children: [
+              {
+                id: 'leaf-2',
+                name: '有衬里水带',
+                code: 'C00001-00004-00005',
+                node_type: 'goods',
+                status: 'enabled',
+                children: [],
+              },
+            ],
+          },
+        ],
+      },
+    ];
+    const nestedRows = flattenVisibleCategoryRows(
+      nestedTree,
+      new Set(['cat-root', 'mid', 'tail']),
+      indexCategoryTree(nestedTree),
+      {},
+      false,
+    );
+    expect(nestedRows.find((r) => r.id === 'leaf-1')?.ancestorHasNext).toEqual([
+      true,
+    ]);
+    expect(nestedRows.find((r) => r.id === 'leaf-2')?.ancestorHasNext).toEqual([
+      false,
+    ]);
   });
 
   it('默认规格忽略 ASCII 大小写查重并定位重复行', () => {
@@ -632,9 +690,14 @@ describe('货物类目管理 4 列默认树形表格与居中详情弹窗', () =
       rowByName('消防器材')?.querySelector<HTMLElement>('[role=switch]');
     click(rootSwitch);
     await vi.waitFor(() => expect(dialogButton('停用')).toBeDefined());
-    expect(document.querySelector('[role=dialog]')?.textContent).toContain(
-      '所有在册后代节点将同时停用',
-    );
+    const dialogText =
+      document.querySelector('[role=dialog]')?.textContent ?? '';
+    expect(dialogText).toContain('该分类及名下所有在册后代将同时停用');
+    expect(dialogText).toContain('C00001');
+    expect(
+      dialogText.indexOf('该分类及名下所有在册后代将同时停用'),
+    ).toBeLessThan(dialogText.indexOf('C00001'));
+    expect(dialogText).not.toContain('已启用');
     click(dialogButton('停用'));
 
     await vi.waitFor(() => {

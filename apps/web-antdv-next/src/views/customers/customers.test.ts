@@ -354,9 +354,17 @@ it.each(['enabled', 'disabled'] as const)(
     click(toggle());
     const action = status === 'enabled' ? '停用' : '启用';
     await vi.waitFor(() => expect(dialogButton(action)).toBeDefined());
-    const summary = document.querySelector('[role=dialog]')?.textContent;
+    const summary = document.querySelector('[role=dialog]')?.textContent ?? '';
     expect(summary).toContain(`${action}客户？`);
-    expect(summary).toContain(status === 'enabled' ? '已启用' : '已停用');
+    expect(summary).toContain(customer.name);
+    expect(summary).toContain(customer.code);
+    expect(summary).toContain(
+      status === 'enabled'
+        ? '停用后，新增业务将无法选择此客户'
+        : '启用后，新增业务可再次选择此客户',
+    );
+    expect(summary).not.toContain('已启用');
+    expect(summary).not.toContain('已停用');
     expect(api.setCustomerStatusApi).not.toHaveBeenCalled();
     click(dialogButton(action));
     await vi.waitFor(() =>

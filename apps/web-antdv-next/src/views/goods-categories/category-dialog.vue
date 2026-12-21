@@ -28,6 +28,7 @@ import {
 } from '#/api';
 import { ApiErrorCode, getApiErrorMessage } from '#/api/error-codes';
 import { useEntityDialog } from '#/composables/use-entity-dialog';
+import ConfirmTitle from '#/forms/confirm-title.vue';
 import {
   detailModalOptions,
   editorFieldConfig,
@@ -96,6 +97,7 @@ const editing =
 const isRootCreate = action === 'createRoot';
 const isChildCreate = action === 'createChild';
 const changingStatus = action === 'enable' || action === 'disable';
+const confirming = changingStatus || action === 'delete';
 const destructive = action === 'disable' || action === 'delete';
 const canWrite = computed(() => props.allowed ?? isAdminRole(users.userRoles));
 
@@ -213,26 +215,43 @@ const viewChildLimitNotice = computed(() => {
   return '';
 });
 
-const statusNotice = computed(() => {
-  if (!target) return undefined;
-  const isCategory = target.node_type === 'category';
-  if (action === 'disable') {
-    if (isCategory) {
-      return '停用后，该分类及其名下所有在册后代节点将同时停用，新增货物时无法选择；已建货物档案自身状态不受影响。';
+const confirmCopy = computed<undefined | { headline: string; notice: string }>(
+  () => {
+    if (!target) return undefined;
+    const isCategory = target.node_type === 'category';
+    if (action === 'disable') {
+      return isCategory
+        ? {
+            headline: '该分类及名下所有在册后代将同时停用',
+            notice:
+              '停用后无法新增下级且新增货物时无法选择；已建货物档案自身状态不受影响。',
+          }
+        : {
+            headline: '新增或改选货物档案时将无法选择该节点',
+            notice: '已建货物档案保留原关联与统计单位。',
+          };
     }
-    return '停用后，新增或改选货物档案时无法选择该货物节点；已建货物档案保留原关联与统计单位。';
-  }
-  if (action === 'enable') {
-    if (isCategory) {
-      return '启用后，该分类及其名下所有在册后代节点将同时恢复启用，包括之前单独停用的后代节点。';
+    if (action === 'enable') {
+      return isCategory
+        ? {
+            headline: '该分类及名下所有在册后代将同时恢复启用',
+            notice: '包括之前单独停用的后代节点，请确认后再执行。',
+          }
+        : {
+            headline: '新建货物档案将可重新选择该节点',
+            notice: '启用后立即可用于新建或改选货物档案。',
+          };
     }
-    return '启用后，新建货物档案可重新选择该货物节点。';
-  }
-  if (action === 'delete') {
-    return '删除后无法恢复。已有货物档案仍保留原关联与统计单位，不会自动关联到同名新类目。';
-  }
-  return undefined;
-});
+    if (action === 'delete') {
+      return {
+        headline: '删除后无法恢复',
+        notice:
+          '已有货物档案仍保留原关联与统计单位，不会自动关联到同名新类目。',
+      };
+    }
+    return undefined;
+  },
+);
 
 const deleteBlockedByChildren = computed(
   () => action === 'delete' && Boolean(props.hasChildren),
@@ -291,7 +310,7 @@ const { DiscardModal, Modal, busy, invalidTarget, modalApi, runWrite } =
     isDirty: () => !!formApi.form.meta?.dirty || isSkuDirty(),
     modalOptions: viewing
       ? detailModalOptions
-      : editorModalOptions(editing, changingStatus),
+      : editorModalOptions(editing, confirming),
     onClose: () => emit('close'),
     onRefresh: () => emit('refresh'),
   });
@@ -450,11 +469,15 @@ const confirmButtonText = computed(() => {
 
 <template>
   <Modal
-    :title="
-      changingStatus ? `${dialogTitles[action]}类目？` : dialogTitles[action]
-    "
+    :title="confirming ? `${dialogTitles[action]}类目？` : dialogTitles[action]"
     :closable="!busy"
   >
+    <template v-if="confirming" #title>
+      <ConfirmTitle
+        :title="`${dialogTitles[action]}类目？`"
+        :tone="destructive ? 'danger' : 'primary'"
+      />
+    </template>
     <!-- 详情视图 -->
     <div v-if="viewing && target" class="space-y-4">
       <nav
@@ -594,13 +617,19 @@ const confirmButtonText = computed(() => {
 
     <!-- 启停与删除确认摘要 -->
     <RecordSummary
-      v-if="target && !editing && !viewing"
+      v-if="target && confirming"
       :name="target.name"
       :detail="`${target.code} · ${nodeTypeLabels[target.node_type]}`"
       :status="target.status"
+      :tone="destructive ? 'danger' : 'primary'"
+      :headline="
+        !invalidTarget && !statusOrDeleteError && !deleteBlockedByChildren
+          ? confirmCopy?.headline
+          : undefined
+      "
       :notice="
-        changingStatus && !invalidTarget && !statusOrDeleteError
-          ? statusNotice
+        !invalidTarget && !statusOrDeleteError && !deleteBlockedByChildren
+          ? confirmCopy?.notice
           : undefined
       "
     />
@@ -622,12 +651,6 @@ const confirmButtonText = computed(() => {
       type="warning"
       show-icon
       title="该类目下仍有在册子节点（含已停用子节点），请先从最下层逐个删除子节点后再删除此类目。"
-    />
-    <Alert
-      v-else-if="!changingStatus && target && !editing && !viewing"
-      :type="destructive ? 'warning' : 'info'"
-      show-icon
-      :title="statusNotice"
     />
 
     <!-- 新增与编辑表单 -->

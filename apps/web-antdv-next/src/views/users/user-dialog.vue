@@ -20,6 +20,7 @@ import {
 import { ApiErrorCode, getApiErrorMessage } from '#/api/error-codes';
 import { useEntityDialog } from '#/composables/use-entity-dialog';
 import { passwordFields } from '#/forms/account';
+import ConfirmTitle from '#/forms/confirm-title.vue';
 import {
   detailModalOptions,
   editorFieldConfig,
@@ -203,6 +204,12 @@ function confirm() {
     "
     :closable="!busy"
   >
+    <template v-if="changingStatus" #title>
+      <ConfirmTitle
+        :title="`${dialogTitles[action]}账号？`"
+        :tone="destructive ? 'danger' : 'primary'"
+      />
+    </template>
     <RecordSummary
       v-if="target && !isProfile"
       :name="target.username"

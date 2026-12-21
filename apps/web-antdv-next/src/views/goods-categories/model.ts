@@ -52,6 +52,7 @@ export interface CategoryNodeMeta {
 }
 
 export interface CategoryTableRow {
+  ancestorHasNext: boolean[];
   ancestors: GoodsCategoryTreeNode[];
   canAddChild: boolean;
   code: string;
@@ -62,6 +63,7 @@ export interface CategoryTableRow {
   hasChildren: boolean;
   hasDisabledAncestor: boolean;
   id: string;
+  isLast: boolean;
   matched: boolean;
   name: string;
   node: GoodsCategoryTreeNode;
@@ -183,10 +185,11 @@ export function flattenVisibleCategoryRows(
   const rows: CategoryTableRow[] = [];
   const keyword = filters.keyword?.trim().toLowerCase() ?? '';
 
-  function walk(list: GoodsCategoryTreeNode[]) {
-    for (const node of list) {
+  function walk(list: GoodsCategoryTreeNode[], ancestorHasNext: boolean[]) {
+    list.forEach((node, index) => {
       const meta = metaMap.get(node.id);
-      if (!meta) continue;
+      if (!meta) return;
+      const isLast = index === list.length - 1;
       const expanded = meta.hasChildren && expandedIds.has(node.id);
       const matched = hasFilters && isDirectMatch(node, filters);
       rows.push({
@@ -201,6 +204,8 @@ export function flattenVisibleCategoryRows(
         status: node.status,
         node,
         depth: meta.depth,
+        isLast,
+        ancestorHasNext,
         parentId: meta.parentId,
         ancestors: meta.ancestors,
         hasChildren: meta.hasChildren,
@@ -211,12 +216,15 @@ export function flattenVisibleCategoryRows(
         canAddChild: canAddChildNode(meta),
       });
       if (expanded) {
-        walk(node.children);
+        // 一级节点无前置引导槽，从第 2 层起将「同级后方是否仍有兄弟」传递给后代绘制贯穿竖线。
+        const nextAncestors =
+          meta.depth === 1 ? ancestorHasNext : [...ancestorHasNext, !isLast];
+        walk(node.children, nextAncestors);
       }
-    }
+    });
   }
 
-  walk(nodes);
+  walk(nodes, []);
   return rows;
 }
 

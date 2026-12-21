@@ -296,9 +296,17 @@ it.each(['enabled', 'disabled'] as const)(
     click(toggle());
     const action = status === 'enabled' ? '停用' : '启用';
     await vi.waitFor(() => expect(dialogButton(action)).toBeDefined());
-    const summary = document.querySelector('[role=dialog]')?.textContent;
+    const summary = document.querySelector('[role=dialog]')?.textContent ?? '';
     expect(summary).toContain(`${action}品牌？`);
-    expect(summary).toContain(status === 'enabled' ? '已启用' : '已停用');
+    expect(summary).toContain(brand.name);
+    expect(summary).toContain(brand.code);
+    expect(summary).toContain(
+      status === 'enabled'
+        ? '停用后，新增或改选货物品牌时无法选择该品牌'
+        : '启用后，货物可重新选择该品牌',
+    );
+    expect(summary).not.toContain('已启用');
+    expect(summary).not.toContain('已停用');
     expect(api.setBrandStatusApi).not.toHaveBeenCalled();
     click(dialogButton(action));
     await vi.waitFor(() =>

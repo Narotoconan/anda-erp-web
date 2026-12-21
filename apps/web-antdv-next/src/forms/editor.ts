@@ -11,10 +11,10 @@ export function editorModalOptions(editing: boolean, changingStatus = false) {
   if (changingStatus)
     return {
       class:
-        'erp-status-dialog w-[400px] max-w-[calc(100vw-32px)] overflow-hidden rounded-[24px]!',
+        'erp-status-dialog w-[420px] max-w-[calc(100vw-32px)] overflow-hidden rounded-[24px]!',
       centered: true,
       bordered: false,
-      headerClass: 'px-10 pt-6 pb-4',
+      headerClass: 'px-10 pt-6 pb-3',
       contentClass: 'min-h-0 px-5 pt-0 pb-1',
       footerClass: 'erp-status-footer gap-3 px-5 pt-5 pb-5',
     };

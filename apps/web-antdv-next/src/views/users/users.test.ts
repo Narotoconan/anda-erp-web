@@ -703,9 +703,10 @@ it('状态开关在确认前保持原值，启用成功后按服务端状态显�
   );
   click(accountSwitch());
   await vi.waitFor(() => expect(dialogButton('启用')).toBeDefined());
-  const summary = document.querySelector('[role=dialog]')?.textContent;
+  const summary = document.querySelector('[role=dialog]')?.textContent ?? '';
   expect(summary).toContain('启用账号？');
-  expect(summary).toContain('已停用');
+  expect(summary).toContain('启用后，该用户可以重新登录');
+  expect(summary).not.toContain('已停用');
   expect(accountSwitch()?.getAttribute('aria-checked')).toBe('false');
   expect(api.setUserStatusApi).not.toHaveBeenCalled();
   click(dialogButton('启用'));
@@ -732,9 +733,10 @@ it('最后一个启用超管停用被拒绝时重新加载列表，不退出或�
   expect(button('停用')).toBeUndefined();
   click(accountSwitch());
   await vi.waitFor(() => expect(dialogButton('停用')).toBeDefined());
-  const summary = document.querySelector('[role=dialog]')?.textContent;
+  const summary = document.querySelector('[role=dialog]')?.textContent ?? '';
   expect(summary).toContain('停用账号？');
-  expect(summary).toContain('已启用');
+  expect(summary).toContain('停用后，该用户将无法登录');
+  expect(summary).not.toContain('已启用');
   expect(document.querySelector('[role=dialog]')?.textContent).toContain(
     '测试用户',
   );
