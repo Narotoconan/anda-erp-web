@@ -7,8 +7,8 @@ import RecordStatus from './record-status.vue';
 
 import './editor.css';
 
-export function editorModalOptions(editing: boolean, changingStatus = false) {
-  if (changingStatus)
+export function editorModalOptions(editing: boolean, confirming = false) {
+  if (confirming)
     return {
       class:
         'erp-status-dialog w-[420px] max-w-[calc(100vw-32px)] overflow-hidden rounded-[24px]!',

@@ -48,10 +48,21 @@ const dialogTitles = {
   disable: '停用',
   delete: '删除',
 };
-const notices: Partial<Record<BrandAction, string>> = {
-  enable: '启用后，货物可重新选择该品牌。',
-  disable: '停用后，新增或改选货物品牌时无法选择该品牌。已有货物保留关联。',
-  delete: '删除后无法恢复。已有货物保留原关联，不会自动关联到同名新品牌。',
+const confirmNotices: Partial<
+  Record<BrandAction, { headline: string; notice: string }>
+> = {
+  enable: {
+    headline: '货物档案将可重新选择该品牌',
+    notice: '启用后立即可用于新建或改选货物品牌。',
+  },
+  disable: {
+    headline: '新增或改选货物品牌时将无法选择该品牌',
+    notice: '已有货物保留原品牌关联。',
+  },
+  delete: {
+    headline: '删除后无法恢复',
+    notice: '已有货物保留原关联，不会自动关联到同名新品牌。',
+  },
 };
 const detailLabels = {
   company_name: '品牌企业名称',
@@ -61,8 +72,10 @@ const { action, target } = props;
 const users = useUserStore();
 const conflict = shallowRef<string>();
 const editing = action === 'create' || action === 'edit';
-const changingStatus = action === 'enable' || action === 'disable';
+const confirming =
+  action === 'enable' || action === 'disable' || action === 'delete';
 const destructive = action === 'disable' || action === 'delete';
+const confirmCopy = confirmNotices[action];
 const schema = editing
   ? [
       {
@@ -92,7 +105,7 @@ const { DiscardModal, Modal, busy, invalidTarget, modalApi, runWrite } =
     modalOptions:
       action === 'view'
         ? detailModalOptions
-        : editorModalOptions(editing, changingStatus),
+        : editorModalOptions(editing, confirming),
     onClose: () => emit('close'),
     onRefresh: (page) => emit('refresh', page),
   });
@@ -168,12 +181,10 @@ function confirm() {
 
 <template>
   <Modal
-    :title="
-      changingStatus ? `${dialogTitles[action]}品牌？` : dialogTitles[action]
-    "
+    :title="confirming ? `${dialogTitles[action]}品牌？` : dialogTitles[action]"
     :closable="!busy"
   >
-    <template v-if="changingStatus" #title>
+    <template v-if="confirming" #title>
       <ConfirmTitle
         :title="`${dialogTitles[action]}品牌？`"
         :tone="destructive ? 'danger' : 'primary'"
@@ -184,19 +195,17 @@ function confirm() {
       :name="target.name"
       :detail="target.code"
       :status="target.status"
-      :notice="changingStatus && !invalidTarget ? notices[action] : undefined"
+      :tone="destructive ? 'danger' : 'primary'"
+      :headline="
+        confirming && !invalidTarget ? confirmCopy?.headline : undefined
+      "
+      :notice="confirming && !invalidTarget ? confirmCopy?.notice : undefined"
     />
     <Alert
       v-if="invalidTarget"
       type="error"
       show-icon
       title="品牌已不存在或你无权操作，请返回列表核对。"
-    />
-    <Alert
-      v-else-if="!changingStatus && target && !editing && action !== 'view'"
-      :type="destructive ? 'warning' : 'info'"
-      show-icon
-      :title="notices[action]"
     />
     <template v-if="action === 'view' && target">
       <dl class="erp-body grid grid-cols-[auto_minmax(0,1fr)] gap-3">

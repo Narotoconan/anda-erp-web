@@ -63,19 +63,30 @@ const dialogTitles = {
   disable: '停用',
   delete: '删除',
 };
-const notices: Partial<Record<SupplierAction, string>> = {
-  enable: '启用后，新增业务可再次选择此供应商。',
-  disable:
-    '停用后，新增业务将无法选择此供应商。已有记录保留，供应商名称仍被占用。',
-  delete:
-    '删除后无法恢复。已有记录保留原关联，新建同名供应商不会继承这些记录。',
+const confirmNotices: Partial<
+  Record<SupplierAction, { headline: string; notice: string }>
+> = {
+  enable: {
+    headline: '新增业务将可再次选择此供应商',
+    notice: '启用后立即可在业务单据中选用。',
+  },
+  disable: {
+    headline: '新增业务将无法选择此供应商',
+    notice: '已有记录保留，供应商名称仍被占用。',
+  },
+  delete: {
+    headline: '删除后无法恢复',
+    notice: '已有记录保留原关联，新建同名供应商不会继承这些记录。',
+  },
 };
 const { action, target } = props;
 const users = useUserStore();
 const conflict = shallowRef<string>();
 const editing = action === 'create' || action === 'edit';
-const changingStatus = action === 'enable' || action === 'disable';
+const confirming =
+  action === 'enable' || action === 'disable' || action === 'delete';
 const destructive = action === 'disable' || action === 'delete';
+const confirmCopy = confirmNotices[action];
 
 const contacts = ref<SupplierContact[]>(
   (target?.contacts ?? []).map((row) => ({ ...row })),
@@ -190,7 +201,7 @@ const { DiscardModal, Modal, busy, invalidTarget, modalApi, runWrite } =
             class:
               'w-[780px] max-w-[calc(100vw-24px)] rounded-[22px]! overflow-hidden',
           }
-        : editorModalOptions(editing, changingStatus),
+        : editorModalOptions(editing, confirming),
     onClose: () => emit('close'),
     onRefresh: (page) => emit('refresh', page),
   });
@@ -289,34 +300,32 @@ async function confirm() {
 <template>
   <Modal
     :title="
-      changingStatus ? `${dialogTitles[action]}供应商？` : dialogTitles[action]
+      confirming ? `${dialogTitles[action]}供应商？` : dialogTitles[action]
     "
     :closable="!busy"
   >
-    <template v-if="changingStatus" #title>
+    <template v-if="confirming" #title>
       <ConfirmTitle
         :title="`${dialogTitles[action]}供应商？`"
         :tone="destructive ? 'danger' : 'primary'"
       />
     </template>
     <RecordSummary
-      v-if="target && !editing && action !== 'view'"
+      v-if="target && confirming"
       :name="target.name"
       :detail="`${target.code} · ${sourceLabels[target.source]}`"
       :status="target.status"
-      :notice="changingStatus && !invalidTarget ? notices[action] : undefined"
+      :tone="destructive ? 'danger' : 'primary'"
+      :headline="
+        confirming && !invalidTarget ? confirmCopy?.headline : undefined
+      "
+      :notice="confirming && !invalidTarget ? confirmCopy?.notice : undefined"
     />
     <Alert
       v-if="invalidTarget"
       type="error"
       show-icon
       title="供应商已不存在或你无权操作，请返回列表核对。"
-    />
-    <Alert
-      v-else-if="!changingStatus && target && !editing && action !== 'view'"
-      :type="destructive ? 'warning' : 'info'"
-      show-icon
-      :title="notices[action]"
     />
     <SupplierDetails v-if="detail" :supplier="detail" />
     <div v-if="editing" ref="editor" class="supplier-editor space-y-4">

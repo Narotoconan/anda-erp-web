@@ -45,20 +45,32 @@ const dialogTitles = {
   disable: '停用',
   delete: '删除',
 };
-const notices: Partial<Record<UserAction, string>> = {
-  reset: '重置后，该用户需要使用新密码重新登录。',
-  enable: '启用后，该用户可以重新登录。',
-  disable: '停用后，该用户将无法登录，用户名仍会保留。',
-  delete:
-    '删除后，该用户将无法登录，用户名可重新使用。新建同名账号不会继承原账号的身份。',
+const resetNotice = '重置后，该用户需要使用新密码重新登录。';
+const confirmNotices: Partial<
+  Record<UserAction, { headline: string; notice: string }>
+> = {
+  enable: {
+    headline: '该用户将恢复登录权限',
+    notice: '启用后可使用原账号和密码重新登录系统。',
+  },
+  disable: {
+    headline: '该用户将立即无法登录系统',
+    notice: '停用后用户名仍会保留，可随时重新启用。',
+  },
+  delete: {
+    headline: '删除后无法恢复，该用户将无法登录',
+    notice: '用户名可重新使用，新建同名账号不会继承原账号的身份。',
+  },
 };
 const { action, target } = props;
 const users = useUserStore();
 const auth = useAuthStore();
 const self = target?.id === users.userInfo?.userId;
 const isProfile = action === 'create' || action === 'edit';
-const changingStatus = action === 'enable' || action === 'disable';
+const confirming =
+  action === 'enable' || action === 'disable' || action === 'delete';
 const destructive = action === 'disable' || action === 'delete';
+const confirmCopy = confirmNotices[action];
 function buildSchema() {
   if (action === 'reset') return passwordFields(false);
   if (!isProfile) return [];
@@ -98,7 +110,7 @@ const { DiscardModal, Modal, busy, invalidTarget, modalApi, runWrite } =
     modalOptions:
       action === 'reset'
         ? detailModalOptions
-        : editorModalOptions(isProfile, changingStatus),
+        : editorModalOptions(isProfile, confirming),
     onClose: () => emit('close'),
     onRefresh: () => emit('refresh'),
   });
@@ -199,12 +211,10 @@ function confirm() {
 
 <template>
   <Modal
-    :title="
-      changingStatus ? `${dialogTitles[action]}账号？` : dialogTitles[action]
-    "
+    :title="confirming ? `${dialogTitles[action]}账号？` : dialogTitles[action]"
     :closable="!busy"
   >
-    <template v-if="changingStatus" #title>
+    <template v-if="confirming" #title>
       <ConfirmTitle
         :title="`${dialogTitles[action]}账号？`"
         :tone="destructive ? 'danger' : 'primary'"
@@ -215,7 +225,11 @@ function confirm() {
       :name="target.username"
       :detail="`${target.nickname} · ${roleLabels[target.role]}`"
       :status="target.status"
-      :notice="changingStatus && !invalidTarget ? notices[action] : undefined"
+      :tone="destructive ? 'danger' : 'primary'"
+      :headline="
+        confirming && !invalidTarget ? confirmCopy?.headline : undefined
+      "
+      :notice="confirming && !invalidTarget ? confirmCopy?.notice : undefined"
     />
     <Alert
       v-if="invalidTarget"
@@ -223,14 +237,8 @@ function confirm() {
       show-icon
       title="账号已不存在或你无权操作，请返回列表核对。"
     />
-    <Alert
-      v-else-if="action === 'delete'"
-      type="warning"
-      show-icon
-      :title="notices[action]"
-    />
     <p v-else-if="action === 'reset'" class="erp-body text-foreground/75">
-      {{ notices.reset }}
+      {{ resetNotice }}
     </p>
     <Form
       v-if="schema.length"

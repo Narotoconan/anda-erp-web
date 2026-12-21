@@ -62,17 +62,30 @@ const dialogTitles = {
   disable: '停用',
   delete: '删除',
 };
-const notices: Partial<Record<CustomerAction, string>> = {
-  enable: '启用后，新增业务可再次选择此客户。',
-  disable: '停用后，新增业务将无法选择此客户。已有记录保留，单位名称仍被占用。',
-  delete: '删除后无法恢复。已有记录保留原关联，新建同名客户不会继承这些记录。',
+const confirmNotices: Partial<
+  Record<CustomerAction, { headline: string; notice: string }>
+> = {
+  enable: {
+    headline: '新增业务将可再次选择此客户',
+    notice: '启用后立即可在业务单据中选用。',
+  },
+  disable: {
+    headline: '新增业务将无法选择此客户',
+    notice: '已有记录保留，单位名称仍被占用。',
+  },
+  delete: {
+    headline: '删除后无法恢复',
+    notice: '已有记录保留原关联，新建同名客户不会继承这些记录。',
+  },
 };
 const { action, target } = props;
 const users = useUserStore();
 const conflict = shallowRef<string>();
 const editing = action === 'create' || action === 'edit';
-const changingStatus = action === 'enable' || action === 'disable';
+const confirming =
+  action === 'enable' || action === 'disable' || action === 'delete';
 const destructive = action === 'disable' || action === 'delete';
+const confirmCopy = confirmNotices[action];
 const contacts = ref<CustomerContact[]>(
   (target?.contacts ?? []).map((row) => ({ ...row })),
 );
@@ -125,7 +138,7 @@ const { DiscardModal, Modal, busy, invalidTarget, modalApi, runWrite } =
     modalOptions:
       action === 'view'
         ? detailModalOptions
-        : editorModalOptions(editing, changingStatus),
+        : editorModalOptions(editing, confirming),
     onClose: () => emit('close'),
     onRefresh: (page) => emit('refresh', page),
   });
@@ -211,12 +224,10 @@ function confirm() {
 
 <template>
   <Modal
-    :title="
-      changingStatus ? `${dialogTitles[action]}客户？` : dialogTitles[action]
-    "
+    :title="confirming ? `${dialogTitles[action]}客户？` : dialogTitles[action]"
     :closable="!busy"
   >
-    <template v-if="changingStatus" #title>
+    <template v-if="confirming" #title>
       <ConfirmTitle
         :title="`${dialogTitles[action]}客户？`"
         :tone="destructive ? 'danger' : 'primary'"
@@ -227,19 +238,17 @@ function confirm() {
       :name="target.name"
       :detail="`${target.code} · ${customerTypeLabels[target.customer_type]}`"
       :status="target.status"
-      :notice="changingStatus && !invalidTarget ? notices[action] : undefined"
+      :tone="destructive ? 'danger' : 'primary'"
+      :headline="
+        confirming && !invalidTarget ? confirmCopy?.headline : undefined
+      "
+      :notice="confirming && !invalidTarget ? confirmCopy?.notice : undefined"
     />
     <Alert
       v-if="invalidTarget"
       type="error"
       show-icon
       title="客户已不存在或你无权操作，请返回列表核对。"
-    />
-    <Alert
-      v-else-if="!changingStatus && target && !editing && action !== 'view'"
-      :type="destructive ? 'warning' : 'info'"
-      show-icon
-      :title="notices[action]"
     />
     <template v-if="detail">
       <h3 class="erp-section-title mb-2">联系人</h3>

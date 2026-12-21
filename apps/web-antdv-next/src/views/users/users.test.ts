@@ -470,6 +470,14 @@ it('删除时账号已重新启用，关闭确认框并刷新，不自动停用�
   expect(button('重置密码')).toBeUndefined();
   click(button('删除'));
   await vi.waitFor(() => expect(dialogButton('删除')).toBeDefined());
+  const deleteDialog =
+    document.querySelector('[role=dialog]')?.textContent ?? '';
+  expect(deleteDialog).toContain('删除账号？');
+  expect(deleteDialog).toContain('删除后无法恢复，该用户将无法登录');
+  expect(deleteDialog.indexOf('删除后无法恢复，该用户将无法登录')).toBeLessThan(
+    deleteDialog.indexOf(account.username),
+  );
+  expect(deleteDialog).not.toContain('已停用');
   click(dialogButton('删除'));
   await vi.waitFor(() => expect(api.getUsersApi).toHaveBeenCalledTimes(2));
   await vi.waitFor(() => expect(button('编辑')).toBeDefined());
@@ -492,6 +500,14 @@ it('删除末页唯一账号后，自动回查新的最后一页', async () => {
   await vi.waitFor(() => expect(button('删除')).toBeDefined());
   click(button('删除'));
   await vi.waitFor(() => expect(dialogButton('删除')).toBeDefined());
+  const deleteDialog =
+    document.querySelector('[role=dialog]')?.textContent ?? '';
+  expect(deleteDialog).toContain('删除账号？');
+  expect(deleteDialog).toContain('删除后无法恢复，该用户将无法登录');
+  expect(deleteDialog.indexOf('删除后无法恢复，该用户将无法登录')).toBeLessThan(
+    deleteDialog.indexOf(account.username),
+  );
+  expect(deleteDialog).not.toContain('已停用');
   click(dialogButton('删除'));
   await vi.waitFor(() => expect(api.getUsersApi).toHaveBeenCalledTimes(4));
   expect(api.deleteUserApi).toHaveBeenCalledWith('target');
@@ -705,7 +721,10 @@ it('状态开关在确认前保持原值，启用成功后按服务端状态显�
   await vi.waitFor(() => expect(dialogButton('启用')).toBeDefined());
   const summary = document.querySelector('[role=dialog]')?.textContent ?? '';
   expect(summary).toContain('启用账号？');
-  expect(summary).toContain('启用后，该用户可以重新登录');
+  expect(summary).toContain('该用户将恢复登录权限');
+  expect(summary.indexOf('该用户将恢复登录权限')).toBeLessThan(
+    summary.indexOf(account.username),
+  );
   expect(summary).not.toContain('已停用');
   expect(accountSwitch()?.getAttribute('aria-checked')).toBe('false');
   expect(api.setUserStatusApi).not.toHaveBeenCalled();
@@ -735,7 +754,10 @@ it('最后一个启用超管停用被拒绝时重新加载列表，不退出或�
   await vi.waitFor(() => expect(dialogButton('停用')).toBeDefined());
   const summary = document.querySelector('[role=dialog]')?.textContent ?? '';
   expect(summary).toContain('停用账号？');
-  expect(summary).toContain('停用后，该用户将无法登录');
+  expect(summary).toContain('该用户将立即无法登录系统');
+  expect(summary.indexOf('该用户将立即无法登录系统')).toBeLessThan(
+    summary.indexOf(account.username),
+  );
   expect(summary).not.toContain('已启用');
   expect(document.querySelector('[role=dialog]')?.textContent).toContain(
     '测试用户',

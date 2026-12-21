@@ -310,6 +310,14 @@ it('删除时已重新启用，刷新列表并查看最新详情', async () => {
   await vi.waitFor(() => expect(button('删除')).toBeDefined());
   click(button('删除'));
   await vi.waitFor(() => expect(dialogButton('删除')).toBeDefined());
+  const deleteDialog =
+    document.querySelector('[role=dialog]')?.textContent ?? '';
+  expect(deleteDialog).toContain('删除客户？');
+  expect(deleteDialog).toContain('删除后无法恢复');
+  expect(deleteDialog.indexOf('删除后无法恢复')).toBeLessThan(
+    deleteDialog.indexOf(customer.code),
+  );
+  expect(deleteDialog).not.toContain('已停用');
   click(dialogButton('删除'));
   await vi.waitFor(() => expect(dialogButton('关闭')).toBeDefined());
   expect(api.getCustomersApi).toHaveBeenCalledTimes(2);
@@ -355,13 +363,16 @@ it.each(['enabled', 'disabled'] as const)(
     const action = status === 'enabled' ? '停用' : '启用';
     await vi.waitFor(() => expect(dialogButton(action)).toBeDefined());
     const summary = document.querySelector('[role=dialog]')?.textContent ?? '';
+    const expectedHeadline =
+      status === 'enabled'
+        ? '新增业务将无法选择此客户'
+        : '新增业务将可再次选择此客户';
     expect(summary).toContain(`${action}客户？`);
     expect(summary).toContain(customer.name);
     expect(summary).toContain(customer.code);
-    expect(summary).toContain(
-      status === 'enabled'
-        ? '停用后，新增业务将无法选择此客户'
-        : '启用后，新增业务可再次选择此客户',
+    expect(summary).toContain(expectedHeadline);
+    expect(summary.indexOf(expectedHeadline)).toBeLessThan(
+      summary.indexOf(customer.code),
     );
     expect(summary).not.toContain('已启用');
     expect(summary).not.toContain('已停用');
