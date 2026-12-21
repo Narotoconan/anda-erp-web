@@ -29,4 +29,8 @@ pnpm dev:antdv-next
 - 请求封装和接口定义位于应用的 `src/api`。
 - 运行 `pnpm check:type` 检查类型，运行 `pnpm build` 构建到 `apps/web-antdv-next/dist`。
 
-Vben Admin 许可见 [LICENSE](LICENSE)。
+## 开源许可
+
+本项目基于 [Apache License 2.0](LICENSE) 开源（Copyright 2026 Narotoconan）。
+
+本项目基于 [Vue Vben Admin](https://github.com/vbenjs/vue-vben-admin)（MIT License）二次开发，上游许可及第三方声明见 [NOTICE](NOTICE) 与 [THIRD_PARTY_LICENSES/VBEN-MIT.txt](THIRD_PARTY_LICENSES/VBEN-MIT.txt)。

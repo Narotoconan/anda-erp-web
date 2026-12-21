@@ -7,6 +7,7 @@
   "ignoreRegExpList": ["/\\p{Script=Arabic}+/gu"],
   "words": [
     "acmr",
+    "anda",
     "antd",
     "antdv",
     "archiver",
@@ -42,6 +43,7 @@
     "myapp",
     "naiveui",
     "napi",
+    "narotoconan",
     "nocheck",
     "nolebase",
     "noopener",

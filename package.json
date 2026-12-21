@@ -2,7 +2,8 @@
   "name": "anda-erp-web",
   "version": "5.7.0",
   "private": true,
-  "license": "MIT",
+  "license": "Apache-2.0",
+  "author": "Narotoconan",
   "type": "module",
   "scripts": {
     "bootstrap": "pnpm install",

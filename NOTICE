@@ -1,0 +1,33 @@
+Anda ERP Web
+Copyright 2026 Narotoconan
+
+This product is licensed under the Apache License, Version 2.0 (see LICENSE).
+
+================================================================================
+Third-Party Components and Attribution Notices
+================================================================================
+
+1. Vue Vben Admin
+   Website: https://github.com/vbenjs/vue-vben-admin
+   Copyright (c) 2024-present, Vben
+   License: MIT License
+
+   This project is derived from Vue Vben Admin. Upstream packages under
+   `packages/`, `internal/`, and `apps/backend-mock/` retain their original
+   MIT License notices. A full copy of the original Vue Vben Admin MIT License
+   is preserved at:
+   - THIRD_PARTY_LICENSES/VBEN-MIT.txt
+
+2. Bundled Fonts (SIL Open Font License 1.1)
+   - Inter font subset:
+     apps/web-antdv-next/public/fonts/Inter-OFL.txt
+   - Source Han Sans CN font subset (distributed as "Anda Han CN"):
+     apps/web-antdv-next/public/fonts/SourceHanSansCN-OFL.txt
+   - Upstream design package font license:
+     packages/@core/base/design/src/fonts/OFL.txt
+
+3. Agent Skills (Development-Only Assets)
+   - Vue skills (MIT License, Copyright (c) 2025 hyf0, SerKo):
+     .agents/skills/LICENSE
+   - Frontend Design skill (Apache License 2.0):
+     .agents/skills/frontend-design/LICENSE.txt
