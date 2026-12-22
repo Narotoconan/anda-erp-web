@@ -1,0 +1,66 @@
+/* 货物类目 / 货物节点 TreeSelect 弹层：收紧层级缩进，消除多选叶子节点空箭头留白，保持兄弟节点图标左对齐。 */
+.goods-category-tree-dropdown .ant-select-tree {
+  padding: 2px;
+}
+
+.goods-category-tree-dropdown .ant-select-tree-treenode {
+  align-items: center;
+  padding: 1px 0;
+  margin-bottom: 2px;
+}
+
+.goods-category-tree-dropdown .ant-select-tree-indent-unit {
+  width: 16px;
+}
+
+.goods-category-tree-dropdown .ant-select-tree-switcher {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 28px;
+  margin-inline-end: 2px;
+  line-height: 28px;
+}
+
+.goods-category-tree-dropdown .ant-select-tree-switcher::before {
+  width: 18px;
+  height: 28px;
+}
+
+/* 多选模式中叶子节点自带勾选框，移除占位空箭头避免相对父级额外缩进。 */
+.goods-category-tree-dropdown
+  .ant-select-tree-switcher-noop:has(+ .ant-select-tree-checkbox) {
+  width: 0;
+  margin-inline-end: 0;
+}
+
+.goods-category-tree-dropdown .ant-select-tree-checkbox {
+  align-self: center;
+  margin-block-start: 0;
+  margin-inline-end: 4px;
+}
+
+.goods-category-tree-dropdown .ant-select-tree-node-content-wrapper {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+  min-height: 28px;
+  padding-inline: 6px;
+  line-height: 28px;
+  border-radius: 8px;
+}
+
+.goods-category-tree-dropdown .ant-select-tree-iconEle {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  line-height: 1;
+}
+
+.goods-category-tree-dropdown .ant-select-tree-title {
+  line-height: 1.375rem;
+}

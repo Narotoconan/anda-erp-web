@@ -3,6 +3,7 @@ export const ApiErrorCode = {
   InvalidParameters: 40_002,
   Forbidden: 40_301,
   ResourceNotFound: 40_402,
+  CombinationExists: 40_901,
   NameExists: 40_902,
   DisableBeforeDelete: 40_903,
   HasRelatedRecords: 40_904,

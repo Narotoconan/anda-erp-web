@@ -9,6 +9,7 @@ import {
 it('按错误类型解析跨模块业务码', () => {
   const conflict = (code: number) =>
     getApiErrorCode({ response: { status: 409, data: { code } } });
+  expect(conflict(40_901)).toBe(ApiErrorCode.CombinationExists);
   expect(conflict(40_902)).toBe(ApiErrorCode.NameExists);
   expect(conflict(40_903)).toBe(ApiErrorCode.DisableBeforeDelete);
   expect(conflict(40_907)).toBe(ApiErrorCode.OperationNotAllowed);
